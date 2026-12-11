@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 10/12/2026 (versão 5.1)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.2)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -37,15 +37,28 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Pontuação = parte decisiva (escada: 35 base; 60 com 1 ação positiva; +10 por cada outra; 15, 5, 0 com negativas) + parte geral. Com decisiva acima de 0, a parte geral negativa conta 0. Limite 0 a 100.
 - Golos da equipa: Poisson com lambda = -ln(min(0,85, max(0,03, 0,95 / odd de baliza a zeros do adversário))).
 - Golos e assistências do jogador: partes binomiais dos golos da equipa, com taxa por 90 minutos que mistura o real (peso 0,35) com remates à baliza, grandes oportunidades e passes para remate, encolhida para valores de posição com peso de 450 minutos.
-- Mistura titular, suplente e não joga. Média do titular ancorada na previsão do Sorare mais correção por posição.
+- Mistura titular, suplente e não joga. Média do titular = previsão do Sorare + soma por posição + inclin x (previsão - 50).
 
-## Afinação (backtest de 5/12/2026: 1361 titularidades, 554 jogos, setembro a dezembro de 2026)
-- Referência (só previsão do Sorare, desvio 18): CRPS 11,273.
-- v4: CRPS 11,160, viés -4,7, cobertura 10-90 de 76 %.
-- Afinado: CRPS 10,624, viés -0,6, cobertura 82 %, PIT quase uniforme. Brier a 70 pontos de 0,198 para 0,191.
-- Parâmetros: soma por posição GR 5, DEF 6,5, MED 8, AV 6,5 (viés por posição depois da soma de 6: GR +1,0, DEF -0,4, MED -2,3, AV -0,3); escDisp 1,2; pesoReal 0,35; kPasse 0,12; golosComuns 0,7.
-- Correlação real entre colegas do mesmo jogo (resíduos): 0,047 em 982 pares. O modelo dava 0,111 com golos partilhados a 100 %, daí golosComuns 0,7.
-- A soma por posição da 5.1 ainda não foi revalidada no backtest.
+## Afinação da versão 5.2 (teste em Node de 11/12/2026)
+- Dados: 840 jogos terminados das 5 grandes ligas e das taças europeias desses clubes, de 15/8 a 10/12/2026, recolhidos em 40 minutos com 967 pedidos, sem bloqueios. 10614 titularidades avaliadas (com previsão do Sorare, odds e pelo menos 6 jogos anteriores), de 4/9 a 10/12.
+- Separação no tempo: afinação com as 6899 mais antigas (até 21/11), confirmação com as 3715 mais recentes (validação).
+- Validação, CRPS (menor é melhor): só previsão do Sorare com desvio 18: 10,456. Versão 5.1: 10,704, viés +4,0. Versão 5.2: 10,302, viés -1,0, cobertura 10-90 de 79 %. Brier a 70 pontos de 0,1425 para 0,1369.
+- Só previsões de 50 ou mais (os jogadores que o otimizador escolhe), validação: 5.1 CRPS 11,364 e viés +5,5; 5.2 CRPS 10,760.
+- Revalidação da correção por posição da 5.1: falhou. Com todos os titulares, a 5.1 prevê pontos a mais (viés +4,3: GR +5,8, DEF +4,4, MED +4,8, AV +2,9). Sem correção, o viés é GR +1,0, DEF -1,8, MED -2,6, AV -2,6. A correção de +6 do teste antigo vinha provavelmente da amostra (só as cartas com melhor média e só 1361 jogos; em setembro os titulares pontuaram 7 acima da previsão, depois só 1 a 2).
+- Parâmetros 5.2: soma GR -2, DEF 1, MED 2, AV 2; inclin -0,2 (as previsões altas ficam acima do real); escDisp 1,0; golosComuns 0,85; pesoReal 0,35 e kPasse 0,12 sem mudança.
+- Efeito de cada mudança na validação (quanto piora se for retirada): correção por posição 0,429; inclin 0,048; escDisp 0,029. pesoReal 0,2 só melhorava 0,014 e piorava ligeiramente nas previsões de 50 ou mais; kPasse 0,08 não melhorava. Estes dois ficaram como estavam.
+- Correlação real entre colegas do mesmo jogo (resíduos): 0,125 em 52425 pares. Modelo: golosComuns 0,7 dá 0,086; 0,85 dá 0,131; 1 dá 0,176. Escolhido 0,85.
+- Para repetir: node teste/recolher.js, node teste/avaliar.js, node teste/confirmar.js. Os resultados ficam em dados/resultado-teste.json.
+
+## Afinação antiga (backtest de 5/12/2026, versão 5.1)
+- 1361 titularidades das cartas elegíveis, setembro a dezembro. Referência CRPS 11,273; afinado 10,624. Soma por posição GR 5, DEF 6,5, MED 8, AV 6,5. Substituída pela afinação 5.2.
+
+## Registo de previsões (desde a versão 5.2)
+- Cada vez que o marcador corre, guarda no Chrome (localStorage, chave sao-registo) a última previsão antes de cada jogo, por jogador: probabilidade de titular (pTit), probabilidade de entrar, média de titular, média total e a probabilidade de titular do Sorare. Guarda também as equipas propostas (melhor equipa e vidas 2 a 4). Fica 60 dias.
+- No fim do painel há o botão Copiar registo de previsões.
+- No Mac, no Terminal, dentro da pasta do projeto: pbpaste > registo/$(date +%F-%H%M).json
+- Depois: node teste/registo.js. Junta todos os ficheiros da pasta registo, vai buscar os resultados à API pública e mostra, no total e por semana: titular previsto contra real por faixas, Brier da probabilidade de titular, erro dos pontos e, para as equipas propostas, probabilidade prevista de passar contra o que aconteceu. Guarda registo/resumo.json.
+- Ainda sem dados: começa a contar a partir da primeira vez que correres a versão 5.2.
 
 ## Resultados reais
 - Nível 4 (400 pontos), 5/12/2026 com v5: melhor equipa 13 % (Berke Özer, Vanderson C, Unai López, Pablo Pagis, Jordan Teze); 4 vidas já 37 %; uma de cada vez cerca de 42 %.
@@ -55,8 +68,8 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Memória no localStorage: histórico 12 horas (sao-hist:slug), odds 1 hora (sao-jogos).
 
 ## Próximos passos
-1. Passar o backtest para Node, a correr no Mac, com os dados guardados em ficheiro JSON (sem browser).
-2. Revalidar a soma por posição e afinar de novo com mais jogos.
-3. Registo de previsões contra resultados reais, para medir a probabilidade de titular e a calibração ao longo das semanas.
-4. Verificar se o Sorare atualiza a probabilidade de titular quando saem os onzes.
-5. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
+1. Feito: teste em Node, revalidação e nova afinação (5.2), registo de previsões.
+2. Correr o marcador 5.2 antes de cada vida e copiar o registo pelo menos uma vez por semana; correr node teste/registo.js para medir a probabilidade de titular e a calibração das equipas.
+3. Com 2 a 3 semanas de registo: verificar se a probabilidade de titular do Sorare está calibrada e se o Sorare a atualiza quando saem os onzes.
+4. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
+5. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.

@@ -221,4 +221,4 @@ function principal() {
 }
 
 if (require.main === module) principal();
-module.exports = { carregar, construirAlvos, avaliar, crps };
+module.exports = { carregar, construirAlvos, avaliar, crps, correlacoes };

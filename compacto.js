@@ -15,7 +15,7 @@ Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
 Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
 };
 var GOLOS_LIGA = 1.35;
-var AFINADO = { soma: { Goalkeeper: 5, Defender: 6.5, Midfielder: 8, Forward: 6.5 }, escDisp: 1.2, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.7 };
+var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: -0.2, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85 };
 function escada(k) {
 if (k <= -3) return 0;
 if (k === -2) return 5;
@@ -74,7 +74,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.1';
+var VERSAO = '5.2';
 function painel() {
 var st = document.getElementById('sao-estilo');
 if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
@@ -468,7 +468,7 @@ var piloto = 0, NP = 4000;
 for (var k1 = 0; k1 < NP; k1++) piloto += titular(k1, 0, null);
 piloto /= NP;
 var mTit = titJ.length ? media(titJ.map(function (x) { return x.pts; })) : (c.l10 || 40);
-var alvoMedia = c.g.proj > 0 ? c.g.proj + AFINADO.soma[c.pos] : piloto;
+var alvoMedia = c.g.proj > 0 ? c.g.proj + AFINADO.soma[c.pos] + AFINADO.inclin * (c.g.proj - 50) : piloto;
 var ajuste = alvoMedia - piloto;
 var arr = new Float32Array(SIMS);
 var s = 0, s2 = 0, conta = { n: 0 }, nTit = 0;
@@ -606,7 +606,7 @@ if (n === 0) return;
 blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);
 blocos.push(['equipa', e]);
 });
-blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare mais uma correção afinada com 1361 jogos passados: 5 pontos nos guarda-redes, 6,5 nos defesas e avançados, 8 nos médios. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. O capitão soma 50 % ao bónus da carta. A equipa és tu que a montas e submetes no Sorare.']);
+blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare com uma pequena correção afinada com 10614 titularidades passadas: menos 2 pontos nos guarda-redes, mais 1 nos defesas, mais 2 nos médios e avançados, e um ligeiro desconto nas previsões muito altas (2 pontos por cada 10 acima de 50). Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. O capitão soma 50 % ao bónus da carta. A equipa és tu que a montas e submetes no Sorare.']);
 window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 var nRegisto = 0;
 try {

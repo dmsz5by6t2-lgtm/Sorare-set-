@@ -19,6 +19,11 @@ const PARAM_V51 = {
   wProj: 1, inclin: 0, kSot: 0.30, kBcm: 0.35, kBcc: 0.20, priorMin: 450, piso: 0.5, sdAA0: 14, nAA0: 5,
 };
 
+// Parametros da versao 5.2 (afinados e confirmados na validacao em 11/12/2026).
+const PARAM_V52 = Object.assign({}, PARAM_V51, {
+  soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: -0.2, escDisp: 1.0, golosComuns: 0.85,
+});
+
 let semente = 1;
 function semear(s) { semente = s; }
 function rnd() { semente |= 0; semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -103,4 +108,4 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   return arr;
 }
 
-module.exports = { PRIOR, PARAM_V51, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };
+module.exports = { PRIOR, PARAM_V51, PARAM_V52, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };
