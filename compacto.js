@@ -15,7 +15,8 @@ Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
 Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
 };
 var GOLOS_LIGA = 1.35;
-var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85 };
+var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
 function escada(k) {
 if (k <= -3) return 0;
 if (k === -2) return 5;
@@ -74,7 +75,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.7';
+var VERSAO = '5.8';
 function painel() {
 var st = document.getElementById('sao-estilo');
 if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
@@ -461,7 +462,8 @@ var ehCasa = J.casa ? J.casa === c.g.eq : c.g.casa;
 var lFor = ehCasa ? J.lMarcaCasa : J.lMarcaFora, lAg = ehCasa ? J.lMarcaFora : J.lMarcaCasa;
 var pCs = Math.exp(-lAg);
 var gr = c.pos === 'Goalkeeper';
-var sdInd = Math.sqrt(Math.max(sdAA * sdAA - wgc * wgc * lAg, 0.5 * sdAA * sdAA));
+var wgcE = wgc * AFINADO.kWgc[c.pos];
+var sdInd = Math.sqrt(Math.max(sdAA * sdAA - wgcE * wgcE * lAg, 0.5 * sdAA * sdAA));
 function titular(k, ajuste, conta) {
 var marcou = ehCasa ? J.gc[k] : J.gf[k], sofreu = ehCasa ? J.gf[k] : J.gc[k];
 if (Math.random() > AFINADO.golosComuns) { marcou = poisson(lFor); sofreu = poisson(lAg); }
@@ -470,7 +472,7 @@ var a = binom(marcou - g, sA * fmT);
 var cs = (gr && sofreu === 0 && fmT >= 0.66) ? 1 : 0;
 var kk = g + a + cs - (Math.random() < pNeg ? 1 : 0);
 if (conta && g + a > 0) conta.n++;
-var aa = muAA + ajuste + wgc * (sofreu - lAg) + sdInd * rngNormal();
+var aa = muAA + ajuste + wgcE * (sofreu - lAg) + sdInd * rngNormal();
 return clip(escada(kk) + (kk > 0 ? Math.max(aa, 0) : aa));
 }
 function suplente(k) {

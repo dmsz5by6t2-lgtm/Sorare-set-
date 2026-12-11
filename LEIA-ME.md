@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.7)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.8)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -12,6 +12,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - teste/modelo.js: cópia fiel do modelo de titular do otimizador, com os parâmetros abertos para o teste.
 - teste/avaliar.js: node teste/avaliar.js faz o teste histórico e a afinação sobre os dados guardados. Escreve dados/resultado-teste.json.
 - teste/equipas.js: node teste/equipas.js faz o teste ao nível da equipa (probabilidade de passar o alvo). Escreve dados/resultado-equipas.json.
+- teste/adversarios.js: node teste/adversarios.js compara a ligação real e a do modelo entre jogadores do mesmo jogo (colegas e adversários, por pares de posições). Aceita uma variante em JSON, por exemplo node teste/adversarios.js '{"kWgc":1.5}'.
 - teste/confirmar.js: efeito de cada mudança afinada nos jogos de validação.
 - teste/registo.js: compara o registo de previsões do marcador com o que aconteceu (ver Registo de previsões).
 - antigo/: backtest.js, recolha-suave.js e avaliacao2.js, as versões antigas que corriam na consola do Sorare. Já não são precisas.
@@ -64,9 +65,16 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 
 ## Adversários na mesma equipa e versão 5.7
 - O otimizador não proíbe adversários (cartas do mesmo jogo, equipas diferentes). A simulação conta com a ligação negativa pelos golos partilhados.
-- Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acerta no caso GR e subestima nos jogadores de campo (melhoria possível).
+- Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acertava no caso GR e subestimava nos jogadores de campo; corrigido na versão 5.8.
 - Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
 - No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
+
+## Ligação entre jogadores do mesmo jogo e versão 5.8 (11/12/2026, teste/adversarios.js)
+- Medida em todos os pares de titulares do mesmo jogo, por posições. O modelo 5.3 subestimava a ligação pelos golos sofridos, também entre colegas: GR e defesa da mesma equipa 0,31 real contra 0,14; defesas da mesma equipa 0,20 contra 0,08; defesa e avançado adversários -0,20 contra -0,10.
+- Correção: o efeito dos golos sofridos na parte geral passa a ser multiplicado por posição (kWgc): GR 1,6, defesas 2, médios 2, avançados 1. A dispersão de cada jogador fica igual (a parte individual baixa na mesma medida), e a média também.
+- Afinado só no treino (erro pesado de 6,38 para 0,95). Na validação, que não entrou na afinação, o erro desceu de 1,92 para 1,29. Na validação, defesas e médios passaram um pouco do real (defesas colegas 0,23 contra 0,17), por isso o valor 2 pode estar ligeiramente alto.
+- Efeito nos outros testes: CRPS por jogador na validação igual (10,288 para 10,287). Teste de equipas, média de 6 sementes na validação: Brier 0,1589 para 0,1613, diferença dentro da variação entre sementes; desvio dos erros padronizados 1,032 para 1,023. Separado por equipas com adversários, com colegas do mesmo jogo e sem nada disso (10 sementes): Brier praticamente igual em todos os grupos (diferenças de 0,0002 a 0,0004). Ou seja, não piora as probabilidades das equipas e torna mais realista a ligação entre jogadores do mesmo jogo, que é o que decide se vale a pena juntar adversários ou colegas.
+- Elversberg e Paderborn estão na Bundesliga 2026-27 e já estavam nos dados do teste (12 jogos cada). O otimizador não usa nenhuma lista de ligas: serve para qualquer competição.
 
 ## Regra das cartas no Arcade e versão 5.6
 - Uma carta fica presa até a vida onde está terminar. Depois fica livre outra vez, para outra vida ou para um nível superior.
@@ -114,5 +122,6 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 2. Correr o marcador 5.3 antes de cada vida e copiar o registo pelo menos uma vez por semana; correr node teste/registo.js para medir a probabilidade de titular e a calibração das equipas.
 3. Com 2 a 3 semanas de registo: verificar se a probabilidade de titular do Sorare está calibrada e se o Sorare a atualiza quando saem os onzes.
 4. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
-5. Feito: taças europeias, casa e fora e forma recente testados; nenhum melhorou as equipas.
-6. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.
+5. Feito: ligação entre jogadores do mesmo jogo corrigida (5.8).
+6. Feito: taças europeias, casa e fora e forma recente testados; nenhum melhorou as equipas.
+7. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.

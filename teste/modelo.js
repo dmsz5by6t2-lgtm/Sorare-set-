@@ -30,6 +30,9 @@ const PARAM_V53 = Object.assign({}, PARAM_V52, {
   inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 },
 });
 
+// Parametros da versao 5.8: efeito dos golos sofridos reforcado por posicao (ligacao entre jogadores do mesmo jogo).
+const PARAM_V58 = Object.assign({}, PARAM_V53, { kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } });
+
 let semente = 1;
 function semear(s) { semente = s; }
 function rnd() { semente |= 0; semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -127,4 +130,4 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   return arr;
 }
 
-module.exports = { PRIOR, PARAM_V51, PARAM_V52, PARAM_V53, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };
+module.exports = { PRIOR, PARAM_V51, PARAM_V52, PARAM_V53, PARAM_V58, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };
