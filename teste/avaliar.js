@@ -48,7 +48,7 @@ function construirAlvos(jogos, porJogador) {
       if (!g || !g.csC || !g.csF) continue;
       const ehCasa = g.casa === x.eq;
       if (!ehCasa && g.fora !== x.eq) continue;
-      const alvo = { slug, pos: x.pos, proj: x.proj, y: x.pts, id: x.id, eq: x.eq, t: x.t, ehCasa,
+      const alvo = { slug, pos: x.pos, proj: x.proj, y: x.pts, id: x.id, eq: x.eq, t: x.t, ehCasa, europa: /^uefa-/.test(g.comp || ''),
         csEq: ehCasa ? g.csC : g.csF, csAdv: ehCasa ? g.csF : g.csC, ant };
       alvo.pr = M.preparar(alvo);
       alvos.push(alvo);
@@ -229,4 +229,4 @@ function principal() {
 }
 
 if (require.main === module) principal();
-module.exports = { carregar, construirAlvos, avaliar, crps, correlacoes };
+module.exports = { carregar, construirAlvos, avaliar, crps, correlacoes, afinar, definir };

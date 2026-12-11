@@ -38,9 +38,9 @@ function medias(alvos, th) {
   return m;
 }
 
-function montarEquipas(alvos, media) {
+function montarEquipas(alvos, media, semente) {
   // gerador proprio para as colecoes serem as mesmas para todos os modelos
-  let s = 99; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  let s = semente || 99; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
   const t0 = alvos[0].t;
   const janelas = {};
   alvos.forEach((a) => { const k = Math.floor((a.t - t0) / JANELA); (janelas[k] = janelas[k] || []).push(a); });

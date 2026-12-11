@@ -62,6 +62,13 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Verificado: não há ligação entre jogadores de jogos diferentes na mesma janela (correlação -0,003); adversários no mesmo jogo têm -0,116, que o modelo já reproduz pelos golos partilhados. Titulares que saem antes dos 45 minutos são só 1,2 %.
 - Sobra: as equipas variam cerca de 12 a 19 % mais do que o modelo diz (desvio dos erros padronizados 1,12 no total, 1,19 na validação). As probabilidades muito altas (acima de 90 %) e muito baixas devem ser lidas com alguma margem.
 
+## Taças europeias, casa e fora, forma recente (11/12/2026, teste/extras.js): não aplicados
+- Real menos previsto pela 5.3: taças europeias +1,6 (n 2115), ligas +0,4 (n 8499); casa +2,0 (n 5351), fora -0,7 (n 5263); forma recente acima de +5 ou abaixo de -5: +0,4 nos dois casos (a forma não acrescenta nada à previsão do Sorare).
+- Afinados no treino: somaEur 1, somaCasa 1, somaFora -2, kForma 0,1. CRPS dos jogadores na validação: 10,290 para 10,256 (ligeiramente melhor).
+- Teste de equipas na validação, média de 6 sorteios de coleções: 5.3 Brier 0,1617; com casa e fora 0,1624; com todos 0,1651. Nenhum melhora as equipas, por isso nenhum entrou no otimizador.
+- O otimizador consegue saber a competição de cada jogo sem pedidos extra (competition { slug } no pedido das odds, também nos jogos por começar). Não é usado porque o teste não mostrou ganho.
+- montarEquipas aceita agora uma semente, para repetir o teste de equipas com outros sorteios.
+
 ## Afinação antiga (backtest de 5/12/2026, versão 5.1)
 - 1361 titularidades das cartas elegíveis, setembro a dezembro. Referência CRPS 11,273; afinado 10,624. Soma por posição GR 5, DEF 6,5, MED 8, AV 6,5. Substituída pela afinação 5.2.
 
@@ -84,5 +91,5 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 2. Correr o marcador 5.3 antes de cada vida e copiar o registo pelo menos uma vez por semana; correr node teste/registo.js para medir a probabilidade de titular e a calibração das equipas.
 3. Com 2 a 3 semanas de registo: verificar se a probabilidade de titular do Sorare está calibrada e se o Sorare a atualiza quando saem os onzes.
 4. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
-5. Testar correções por competição (taças europeias pareciam acima da previsão), casa e fora, e forma recente, sempre com teste/avaliar.js e teste/equipas.js.
+5. Feito: taças europeias, casa e fora e forma recente testados; nenhum melhorou as equipas.
 6. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.

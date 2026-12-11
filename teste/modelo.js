@@ -16,6 +16,7 @@ const GOLOS_LIGA = 1.35;
 const PARAM_V51 = {
   soma: { Goalkeeper: 5, Defender: 6.5, Midfielder: 8, Forward: 6.5 },
   escDisp: 1.2, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.7,
+  somaEur: 0, somaCasa: 0, somaFora: 0, kForma: 0, nForma: 3,
   wProj: 1, inclin: 0, kSot: 0.30, kBcm: 0.35, kBcc: 0.20, priorMin: 450, piso: 0.5, sdAA0: 14, nAA0: 5,
 };
 
@@ -62,6 +63,9 @@ function preparar(alvo) {
     fmT: titJ.length ? Math.min(1, media(titJ.map((x) => x.min)) / 90) : 0.9,
     aaT, dAA: desvio(aaT), mAA: media(aaT), l10,
     mTit: titJ.length ? media(titJ.map((x) => x.pts)) : l10,
+    // forma: quanto o jogador pontuou acima da previsao do Sorare nas titularidades anteriores
+    nF: titJ.filter((x) => x.proj > 0).length,
+    sF: titJ.filter((x) => x.proj > 0).reduce((s, x) => s + x.pts - x.proj, 0),
     // golos esperados: a equipa do jogador marca contra a odd de baliza a zeros do adversario
     lFor: lambdaSofridos(alvo.csAdv), lAg: lambdaSofridos(alvo.csEq),
     gr: alvo.pos === 'Goalkeeper',
@@ -106,7 +110,8 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   const proj = alvo.proj;
   const base2 = th.wProj * proj + (1 - th.wProj) * pr.mTit;
   const inc = typeof th.inclin === 'object' ? th.inclin[alvo.pos] : th.inclin;
-  const alvoMedia = base2 + th.soma[alvo.pos] + inc * (proj - 50);
+  const extra = (alvo.europa ? th.somaEur : 0) + (alvo.ehCasa ? th.somaCasa : th.somaFora) + th.kForma * pr.sF / (pr.nF + th.nForma);
+  const alvoMedia = base2 + th.soma[alvo.pos] + inc * (proj - 50) + extra;
   const aj = alvoMedia - piloto;
   const arr = new Float64Array(sims);
   for (let k = 0; k < sims; k++) arr[k] = um(aj, k);

@@ -1,0 +1,78 @@
+{
+ "parametros": {
+  "soma": {
+   "Goalkeeper": -2,
+   "Defender": 1,
+   "Midfielder": 2,
+   "Forward": 2
+  },
+  "escDisp": 1,
+  "pesoReal": 0.35,
+  "kPasse": 0.12,
+  "golosComuns": 0.85,
+  "somaEur": 1,
+  "somaCasa": 1,
+  "somaFora": -2,
+  "kForma": 0.1,
+  "nForma": 3,
+  "wProj": 1,
+  "inclin": {
+   "Goalkeeper": -0.6,
+   "Defender": -0.2,
+   "Midfielder": -0.2,
+   "Forward": -0.2
+  },
+  "kSot": 0.3,
+  "kBcm": 0.35,
+  "kBcc": 0.2,
+  "priorMin": 450,
+  "piso": 0.5,
+  "sdAA0": 14,
+  "nAA0": 5
+ },
+ "base": {
+  "crps": 10.290279395063004,
+  "brierEq": 0.17629143537500003
+ },
+ "tudo": {
+  "crps": 10.255826543105275,
+  "brierEq": 0.18800628472222242
+ },
+ "sozinhos": {
+  "somaEur": {
+   "crps": 10.281750537954462,
+   "brierEq": 0.17978644925000006
+  },
+  "somaCasa": {
+   "crps": 10.269147500359953,
+   "brierEq": 0.18090187850000022
+  },
+  "somaFora": {
+   "crps": 10.287698389542758,
+   "brierEq": 0.18177852827380958
+  },
+  "kForma": {
+   "crps": 10.293019574643438,
+   "brierEq": 0.18200526025000002
+  }
+ },
+ "texto": [
+  "Real menos previsto pela 5.3 (positivo: o modelo prevê a menos):",
+  "  Taças europeias: 1,6 (n 2115). Ligas: 0,4 (n 8499).",
+  "  Casa: 2,0 (n 5351). Fora: -0,7 (n 5263).",
+  "  Forma recente acima de +5: 0,4 (n 2774). Abaixo de -5: 0,4 (n 777).",
+  "",
+  "Afinação no treino, a partir da 5.3:",
+  "  somaCasa: 0 para 1 (CRPS de treino 10,183 para 10,170)",
+  "  somaFora: 0 para -2 (CRPS de treino 10,170 para 10,151)",
+  "  kForma: 0 para 0.1 (CRPS de treino 10,151 para 10,147)",
+  "  somaEur: 0 para 1 (CRPS de treino 10,147 para 10,145)",
+  "",
+  "Versão 5.3: CRPS dos jogadores na validação 10,290; Brier das equipas na validação 0,1763, previsto menos real 4,6.",
+  "5.3 com todos os ajustes afinados: CRPS dos jogadores na validação 10,256; Brier das equipas na validação 0,1880, previsto menos real 9,0.",
+  "5.3 só com somaEur = 1: CRPS dos jogadores na validação 10,282; Brier das equipas na validação 0,1798, previsto menos real 7,2.",
+  "5.3 só com somaCasa = 1: CRPS dos jogadores na validação 10,269; Brier das equipas na validação 0,1809, previsto menos real 7,8.",
+  "5.3 só com somaFora = -2: CRPS dos jogadores na validação 10,288; Brier das equipas na validação 0,1818, previsto menos real -0,1.",
+  "5.3 só com kForma = 0.1: CRPS dos jogadores na validação 10,293; Brier das equipas na validação 0,1820, previsto menos real 6,2."
+ ]
+}
