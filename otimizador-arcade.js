@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.3
+/* Otimizador Arcade Sorare - v5.4
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -94,7 +94,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.3';
+  var VERSAO = '5.4';
   function painel() {
     // o estilo e sempre recarregado, para nunca ficar o de uma versao anterior
     var st = document.getElementById('sao-estilo');
@@ -168,7 +168,10 @@
     li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
     var dl = no('dl');
     function linha(rotulo, valor) { var d = no('div'); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
-    linha('Prevista', String(Math.round(c.m.mu)));
+    linha('Bónus', b ? '+' + b + ' %' : 'sem bónus');
+    linha('Se titular', String(Math.round(c.m.mu)));
+    // contributo medio para a equipa: inclui o risco de nao ser titular, o bonus e o extra de capitao
+    linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))));
     linha('Titular', pct(c.m.pTit));
     if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
     else linha('Golo ou assist.', pct(c.m.pDec));
@@ -209,6 +212,22 @@
           ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
         });
         c.appendChild(ul);
+        // capitao: probabilidade de passar com cada uma das 5 escolhas
+        var opc = v.eq.map(function (cc, t) {
+          var ok = 0;
+          for (var k = 0; k < SIMS; k++) {
+            var tot = 0;
+            for (var u = 0; u < 5; u++) tot += v.eq[u].base[k] * (v.eq[u].bonus + (u === t ? 0.5 : 0));
+            if (tot >= alvo) ok++;
+          }
+          return { t: t, p: ok / SIMS };
+        }).sort(function (a, b) { return b.p - a.p; });
+        var capC = v.eq[v.cap], seg = opc.filter(function (o) { return o.t !== v.cap; })[0];
+        var pCap = opc.filter(function (o) { return o.t === v.cap; })[0].p;
+        var bCap = Math.round((capC.bonus - 1) * 100);
+        c.appendChild(no('p', 'sao-linha', 'Capitão sugerido: ' + capC.nome + (bCap ? ', com bónus de ' + bCap + ' %' : ', sem bónus') +
+          '. Como capitão conta ' + String(Math.round((capC.bonus + 0.5) * 100) / 100).replace('.', ',') + ' vezes os seus pontos. Probabilidade de passar: ' + pct(pCap) + '.' +
+          (seg ? ' Segunda melhor opção de capitão: ' + v.eq[seg.t].nome + ', com ' + pct(seg.p) + '.' : '')));
         var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
         c.appendChild(no('p', '', 'Resultado conhecido depois do jogo de ' + hora(ultimo) + '.'));
       } else if (tipo === 'linha') {
@@ -583,6 +602,18 @@
       if (!melhor || l.ganho > melhor.ganho) melhor = l;
     });
     if (melhor) {
+      // confirma o capitao com a simulacao completa: testa as 5 cartas e fica com a que da mais
+      for (var cp = 0; cp < 5; cp++) {
+        if (cp === melhor.cap) continue;
+        var ok2 = 0, novo2 = 0, soma2 = 0;
+        for (var k2 = 0; k2 < SIMS; k2++) {
+          var tot2 = 0;
+          for (var t2 = 0; t2 < 5; t2++) { var c2 = melhor.eq[t2]; tot2 += c2.base[k2] * (c2.bonus + (t2 === cp ? 0.5 : 0)); }
+          soma2 += tot2;
+          if (tot2 >= alvo) { ok2++; if (!cobertos || !cobertos[k2]) novo2++; }
+        }
+        if (novo2 / SIMS > melhor.ganho) melhor = { eq: melhor.eq, cap: cp, p: ok2 / SIMS, media: soma2 / SIMS, ganho: novo2 / SIMS };
+      }
       melhor.passa = new Uint8Array(SIMS);
       for (var k = 0; k < SIMS; k++) {
         var tot = 0;
@@ -664,7 +695,7 @@
     blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);
     blocos.push(['equipa', e]);
   });
-  blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare com uma pequena correção afinada com 10614 titularidades passadas: menos 2 pontos nos guarda-redes, mais 1 nos defesas, mais 2 nos médios e avançados, e um desconto nas previsões altas: 2 pontos por cada 10 acima de 50, e 6 nos guarda-redes, porque os guarda-redes das equipas favoritas fazem poucas defesas e pontuam abaixo do previsto. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. O capitão soma 50 % ao bónus da carta. A equipa és tu que a montas e submetes no Sorare.']);
+  blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare com uma pequena correção afinada com 10614 titularidades passadas: menos 2 pontos nos guarda-redes, mais 1 nos defesas, mais 2 nos médios e avançados, e um desconto nas previsões altas: 2 pontos por cada 10 acima de 50, e 6 nos guarda-redes, porque os guarda-redes das equipas favoritas fazem poucas defesas e pontuam abaixo do previsto. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. Em cada carta, Se titular é a média esperada se jogar de início, sem bónus; Na equipa é o que a carta dá, em média, à pontuação da equipa, já com o risco de não ser titular, o bónus e, no capitão, mais 50 %. Somando Na equipa das 5 cartas obtém-se a pontuação média esperada. O capitão sugerido é o que dá maior probabilidade de passar o alvo, testando as 5 cartas. A equipa és tu que a montas e submetes no Sorare.']);
   window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 
   // ---------- 6. registo de previsoes (para comparar depois com o que aconteceu) ----------
