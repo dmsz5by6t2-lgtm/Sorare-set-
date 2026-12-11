@@ -210,6 +210,31 @@
         c.appendChild(no('p', '', 'Resultado conhecido depois do jogo de ' + hora(ultimo) + '.'));
       } else if (tipo === 'linha') {
         c.appendChild(no('p', 'sao-linha', v));
+      } else if (tipo === 'registo') {
+        var sec = no('section');
+        sec.appendChild(no('h2', '', 'Registo de previsões'));
+        sec.appendChild(no('p', '', 'Há ' + v + ' previsões guardadas neste Chrome. Copia o registo para o comparar com os resultados reais (instruções no LEIA-ME).'));
+        var bt = no('button', '', 'Copiar registo de previsões');
+        bt.type = 'button';
+        var est = no('p', '', '');
+        est.setAttribute('role', 'status');
+        bt.onclick = function () {
+          var txt = localStorage.getItem('sao-registo') || '';
+          function feito() { est.textContent = 'Registo copiado: ' + v + ' previsões.'; }
+          function alternativa() {
+            var ta = document.createElement('textarea');
+            ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+            document.body.appendChild(ta); ta.select();
+            var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            ta.remove();
+            if (ok) feito(); else est.textContent = 'Não consegui copiar. Tenta outra vez.';
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(feito, alternativa);
+          else alternativa();
+        };
+        sec.appendChild(bt);
+        sec.appendChild(est);
+        c.appendChild(sec);
       } else if (tipo === 'notas') {
         var d = no('details');
         d.appendChild(no('summary', '', 'Como é feito o cálculo'));
@@ -638,5 +663,34 @@
   });
   blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare mais uma correção afinada com 1361 jogos passados: 5 pontos nos guarda-redes, 6,5 nos defesas e avançados, 8 nos médios. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. O capitão soma 50 % ao bónus da carta. A equipa és tu que a montas e submetes no Sorare.']);
   window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
+
+  // ---------- 6. registo de previsoes (para comparar depois com o que aconteceu) ----------
+  // Guarda no Chrome (localStorage, chave sao-registo) a ultima previsao feita antes de cada jogo, por jogador,
+  // e as equipas propostas. Nao guarda nada da conta alem do nome das cartas e do bonus. Fica 60 dias.
+  var nRegisto = 0;
+  try {
+    var REG = 'sao-registo', agoraT = Date.now();
+    var reg = JSON.parse(localStorage.getItem(REG) || '{"v":1,"jog":{},"eq":[]}');
+    var limite = agoraT - 60 * 24 * 3600000;
+    Object.keys(reg.jog).forEach(function (k) { if (reg.jog[k].dj < limite) delete reg.jog[k]; });
+    reg.eq = reg.eq.filter(function (e) { return e.t >= limite; });
+    var r1 = function (x) { return Math.round(x * 1000) / 1000; };
+    escolhidas.forEach(function (c) {
+      var idj = String(c.g.id).replace('Game:', '');
+      reg.jog[c.slug + '|' + idj] = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
+        start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
+        dp: r1(Math.sqrt(c.vb)), v: VERSAO };
+    });
+    var guardaEq = function (e, tipo) {
+      if (!e) return;
+      reg.eq.push({ t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), media: r1(e.media), v: VERSAO,
+        cartas: e.eq.map(function (c, t) { return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap }; }) });
+    };
+    guardaEq(resultados[idx], 'melhor');
+    plano.forEach(function (e, n) { if (n > 0) guardaEq(e, 'vida' + (n + 1)); });
+    localStorage.setItem(REG, JSON.stringify(reg));
+    nRegisto = Object.keys(reg.jog).length;
+  } catch (e) { /* sem espaco no Chrome: segue sem registo */ }
+  if (nRegisto) blocos.push(['registo', nRegisto]);
   render(blocos);
 })();

@@ -3,19 +3,31 @@
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
 
-## Ficheiros (pasta claude/arcade do projeto)
+## Ficheiros (repositório GitHub Sorare-set-, cópia de Documentos/sorare-arcade)
 - otimizador-arcade.js: código fonte do otimizador. É o único que se edita.
 - modelo-pagina.html: página de instalação, com o marcador nos sítios __BOOKMARKLET__.
-- construir.js: `node construir.js` gera compacto.js, bookmarklet.txt e index.html a partir dos dois anteriores.
-- backtest.js: teste histórico completo (recolha + afinação). Escrito para correr na consola do Sorare, no compositor.
-- recolha-suave.js: completa a recolha de dados devagar quando a API bloqueia.
-- avaliacao2.js: afinação final sobre window.__btDados (dados já recolhidos), com viés por posição e correlação entre colegas.
+- construir.js: node construir.js gera compacto.js, bookmarklet.txt e index.html a partir dos dois anteriores.
+- teste/api.js: cliente da API pública, sem autenticação, com ritmo controlado (1 pedido a cada 2,3 segundos, no máximo 120 em 5 minutos; se a API recusar, espera 10 minutos e retoma).
+- teste/recolher.js: node teste/recolher.js recolhe os jogos terminados das 5 grandes ligas (e das taças europeias desses clubes) desde 1 de agosto. Guarda dados/clubes.json, dados/lista-jogos.json e um ficheiro por jogo em dados/jogos. Se parar, volta a correr e retoma onde ficou.
+- teste/modelo.js: cópia fiel do modelo de titular do otimizador, com os parâmetros abertos para o teste.
+- teste/avaliar.js: node teste/avaliar.js faz o teste histórico e a afinação sobre os dados guardados. Escreve dados/resultado-teste.json.
+- teste/registo.js: compara o registo de previsões do marcador com o que aconteceu (ver Registo de previsões).
+- antigo/: backtest.js, recolha-suave.js e avaliacao2.js, as versões antigas que corriam na consola do Sorare. Já não são precisas.
+
+## Como correr o teste no Mac
+- Precisa do Node 18 ou mais recente (no Terminal: node --version).
+- Na pasta do projeto: node teste/recolher.js (a primeira vez demora cerca de 1 hora; depois só pede os jogos novos) e depois node teste/avaliar.js (cerca de 2 minutos).
+- Nota: no servidor do Claude Code na nuvem é preciso pôr NODE_USE_ENV_PROXY=1 antes do comando, por causa do proxy. No Mac não.
 
 ## Regras de segurança
 - Nunca capturar tokens, cabeçalhos de autenticação ou credenciais do Sorare. Só a página (Apollo) e a API pública https://api.sorare.com/graphql sem autenticação.
 - O otimizador só lê. Não submete equipas.
 
 ## Factos da API pública
+- Um pedido por jogo traz todos os jogadores desse jogo: football { game(id) { playerGameScores { score projectedScore ... on PlayerGameScore { decisiveScore detailedScore } anyPlayer { slug ... on Player { position } } anyPlayerGameStats { ... on PlayerGameStats { minsPlayed gameStarted anyTeam } } } } }. Complexidade cerca de 470, por isso só cabe 1 jogo por pedido.
+- Lista de jogos: football { club(slug) { latestGames(first:20, after) } }. Clubes de uma liga: football { competition(slug) { clubs } }.
+- A probabilidade de titular (footballPlayingStatusOdds) vem sempre a null na API pública, mesmo nos jogos por começar. Só a página com sessão iniciada a mostra. Por isso o registo de previsões é feito pelo marcador.
+- Introspeção do esquema desativada; as mensagens de erro sugerem nomes de campos.
 - Limite de complexidade 500 por pedido. Campos raiz duplicados não são permitidos.
 - Histórico: `players(slugs:[um]) { so5Scores(last:10) {...} }`, um jogador por pedido, máximo 10 jogos. Para mais jogos: `anyPlayer(slug) { ... on Player { allSo5Scores(first:10, after) } }` em blocos de 10.
 - Odds: `football { g0: game(id:"uuid") {...} g1: ... }`, até 40 jogos por pedido. Jogos passados mantêm projectedScore e cleanSheetOdds da altura. A probabilidade de titular histórica vem a null.
