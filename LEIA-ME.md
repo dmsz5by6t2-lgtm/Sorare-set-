@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.8)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.9)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -69,6 +69,14 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
 - No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
 
+## Probabilidade de titular e versão 5.9 (11/12/2026)
+- Caso real: Abdoul Koné (RB Leipzig) foi sugerido com 90 % de titular segundo o Sorare, mas nos dados foi titular em 0 dos últimos 10 jogos e jogou só 2 (3 e 17 minutos). Até à 5.8 o otimizador usava a probabilidade do Sorare sem a confrontar com o histórico.
+- A média do hexágono do Sorare (lastTenPlayedSo5AverageScore) só conta os jogos em que o jogador entrou: confirmado na API com 6 jogadores (Pépé 52 no Sorare, 26 contando os 5 jogos sem jogar). O otimizador não usa essa média para prever, só como recurso quando falta a previsão do Sorare.
+- Medido nos jogos guardados (todos os jogadores com 10 jogos anteriores): titular no jogo seguinte conforme o número de jogos como titular nos 10 anteriores, de 0 a 10: 3, 19, 27, 33, 42, 47, 58, 65, 72, 79, 90 %. Tabela TIT_HIST no código.
+- Versão 5.9: probabilidade de titular = 50 % a do Sorare + 50 % a do histórico (PESO_SORARE). Se o Sorare der 99 % ou mais (normalmente o onze já saiu), usa a do Sorare. Sem histórico detalhado, usa a do Sorare.
+- O peso de 50 % NÃO está medido: a API pública não dá as probabilidades antigas do Sorare. O registo de previsões passa a guardar pHist e nTitH, e node teste/registo.js mostra o Brier com pesos 0, 25, 50, 75 e 100 % quando houver pelo menos 30 casos. Afinar PESO_SORARE com isso.
+- Painel: cada carta mostra "Últimos 10 jogos: jogou N, titular em M" e um aviso quando o Sorare dá pelo menos 30 pontos percentuais a mais do que o histórico.
+
 ## Ligação entre jogadores do mesmo jogo e versão 5.8 (11/12/2026, teste/adversarios.js)
 - Medida em todos os pares de titulares do mesmo jogo, por posições. O modelo 5.3 subestimava a ligação pelos golos sofridos, também entre colegas: GR e defesa da mesma equipa 0,31 real contra 0,14; defesas da mesma equipa 0,20 contra 0,08; defesa e avançado adversários -0,20 contra -0,10.
 - Correção: o efeito dos golos sofridos na parte geral passa a ser multiplicado por posição (kWgc): GR 1,6, defesas 2, médios 2, avançados 1. A dispersão de cada jogador fica igual (a parte individual baixa na mesma medida), e a média também.
@@ -123,5 +131,6 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 3. Com 2 a 3 semanas de registo: verificar se a probabilidade de titular do Sorare está calibrada e se o Sorare a atualiza quando saem os onzes.
 4. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
 5. Feito: ligação entre jogadores do mesmo jogo corrigida (5.8).
+5b. Afinar PESO_SORARE (5.9) com o registo de previsões, logo que haja 30 ou mais casos.
 6. Feito: taças europeias, casa e fora e forma recente testados; nenhum melhorou as equipas.
 7. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.

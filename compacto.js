@@ -64,6 +64,7 @@ var CSS = [
 '#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#e8c57a;border:1px solid #e8c57a}',
 '#sao-painel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
 '#sao-painel .sao-jogo{color:#b9b0e0;margin-bottom:6px}',
+'#sao-painel .sao-aviso{color:#ffd27a;font-size:13px;margin:6px 0 0}',
 '#sao-painel dl{margin:0;display:grid;gap:3px}',
 '#sao-painel dl div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px;border-top:1px solid #2f2863;padding-top:3px}',
 '#sao-painel dt{color:#a99fd6}',
@@ -75,7 +76,9 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.8';
+var VERSAO = '5.9';
+var TIT_HIST = [0.03, 0.19, 0.27, 0.33, 0.42, 0.47, 0.58, 0.65, 0.72, 0.79, 0.90];
+var PESO_SORARE = 0.5;
 function painel() {
 var st = document.getElementById('sao-estilo');
 if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
@@ -152,6 +155,9 @@ linha('Bónus', b ? '+' + b + ' %' : 'sem bónus');
 linha('Se titular', String(Math.round(c.m.mu)));
 linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))));
 linha('Titular', pct(c.m.pTit));
+if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH);
+if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
+li.appendChild(no('p', 'sao-aviso', 'Atenção: o Sorare dá ' + pct(c.m.pSorare) + ' de ser titular, mas foi titular em só ' + c.m.nTitH + ' dos últimos ' + c.m.nH + ' jogos. Usei ' + pct(c.m.pTit) + '.'));
 if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
 else linha('Golo ou assist.', pct(c.m.pDec));
 if (c.m.temOdds) linha(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? 'Golos sofridos' : 'Golos da equipa', dec1(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? c.m.lAg : c.m.lFor));
@@ -434,7 +440,13 @@ var jogou = h.filter(function (x) { return x.min > 0; });
 var titJ = jogou.filter(function (x) { return x.tit; });
 var supJ = jogou.filter(function (x) { return !x.tit; });
 var naoTit = h.filter(function (x) { return !x.tit; }).length;
-var pTit = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
+var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length;
+var pHist = detalhe && h.length >= 5 ? TIT_HIST[Math.round(10 * nTitH / h.length)] : null;
+var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
+var pTit;
+if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
+else if (pHist === null || pSorare >= 0.99) pTit = pSorare;
+else pTit = PESO_SORARE * pSorare + (1 - PESO_SORARE) * pHist;
 var pEntra = encolhe(naoTit ? supJ.length / naoTit : 0.35, naoTit, 0.35, 4);
 var M = jogou.reduce(function (s, x) { return s + x.min; }, 0);
 function soma(campo) { return jogou.reduce(function (s, x) { return s + (x[campo] || 0); }, 0); }
@@ -500,7 +512,7 @@ else x = 0;
 arr[k] = x; s += x; s2 += x * x;
 }
 c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
-c.m = { pTit: pTit, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
+c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nH: h.length, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
 pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
 });
 function otimizar(horas, excluir, cobertos) {
@@ -661,7 +673,7 @@ var r1 = function (x) { return Math.round(x * 1000) / 1000; };
 escolhidas.forEach(function (c) {
 var idj = String(c.g.id).replace('Game:', '');
 reg.jog[c.slug + '|' + idj] = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
-start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
+start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
 dp: r1(Math.sqrt(c.vb)), v: VERSAO };
 });
 var guardaEq = function (e, tipo) {

@@ -96,6 +96,12 @@ async function principal() {
     });
     const semOdds = l.filter((x) => x.start == null);
     if (semOdds.length) log('  Sem probabilidade do Sorare (estimada pelo histórico): ' + semOdds.length + ' casos, titular de facto ' + pc(semOdds.filter((x) => x.tit).length / semOdds.length) + '.');
+    // peso da probabilidade do Sorare face ao historico (versao 5.9 em diante: o registo guarda pHist)
+    const ambos = l.filter((x) => x.start != null && typeof x.pHist === 'number' && x.start < 9900);
+    if (ambos.length >= 30) {
+      const res = [0, 0.25, 0.5, 0.75, 1].map((w) => [w, ambos.reduce((s, x) => s + (w * x.start / 10000 + (1 - w) * x.pHist - (x.tit ? 1 : 0)) ** 2, 0) / ambos.length]);
+      log('  Peso do Sorare contra o histórico (' + ambos.length + ' casos), Brier: ' + res.map(([w, b]) => Math.round(w * 100) + ' % ' + d(b, 3)).join('; ') + '. O otimizador usa 50 %.');
+    }
     const vies = l.reduce((s, x) => s + x.media - x.real, 0) / l.length;
     const tits = l.filter((x) => x.tit);
     const viesT = tits.length ? tits.reduce((s, x) => s + x.mu - x.real, 0) / tits.length : NaN;
