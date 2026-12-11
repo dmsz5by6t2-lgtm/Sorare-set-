@@ -1,0 +1,637 @@
+(async function () {
+'use strict';
+var SIMS = 20000;
+var HORIZONTES = [
+{ horas: 12, nome: 'Jogos nas próximas 12 horas' },
+{ horas: 36, nome: 'Jogos até amanhã à noite' },
+{ horas: 84, nome: 'Jogos nos próximos 3 dias e meio' }
+];
+var POS = { Goalkeeper: 'guarda-redes', Defender: 'defesa', Midfielder: 'médio', Forward: 'avançado' };
+var ROT = ['Guarda-redes', 'Defesa', 'Médio', 'Avançado', 'Extra'];
+var PRIOR = {
+Goalkeeper: { g90: 0, a90: 0.01, wgc: -5 },
+Defender: { g90: 0.05, a90: 0.06, wgc: -3 },
+Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
+Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
+};
+var GOLOS_LIGA = 1.35;
+var AFINADO = { soma: { Goalkeeper: 5, Defender: 6.5, Midfielder: 8, Forward: 6.5 }, escDisp: 1.2, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.7 };
+function escada(k) {
+if (k <= -3) return 0;
+if (k === -2) return 5;
+if (k === -1) return 15;
+if (k === 0) return 35;
+return Math.min(100, 60 + 10 * (k - 1));
+}
+var CSS = [
+'#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(820px,96vw);overflow:auto;',
+'background:radial-gradient(120% 60% at 80% 0%,#2a2163 0%,#16123a 45%,#0e0b26 100%);color:#efe9ff;',
+'font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;border:1px solid #3b3270;border-radius:18px;',
+'box-shadow:0 24px 60px rgba(5,3,20,.6);padding:0 22px 24px;box-sizing:border-box}',
+'#sao-painel *{box-sizing:border-box}',
+'#sao-painel .sao-topo{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;',
+'padding:16px 0 12px;background:linear-gradient(#1b1647 70%,rgba(27,22,71,0));z-index:1}',
+'#sao-painel .sao-marca{font:600 19px/1.2 "Avenir Next",-apple-system,sans-serif;letter-spacing:.01em}',
+'#sao-painel .sao-marca span{color:#e8c57a}',
+'#sao-painel button{font:600 15px/1 -apple-system,sans-serif;color:#efe9ff;background:#2b2460;border:1px solid #4a3f8f;',
+'border-radius:10px;padding:10px 14px;min-height:40px;cursor:pointer}',
+'#sao-painel button:focus-visible,#sao-painel summary:focus-visible{outline:3px solid #e8c57a;outline-offset:3px}',
+'#sao-painel h2:focus{outline:none}',
+'#sao-painel h2{font:600 19px/1.25 "Avenir Next",-apple-system,sans-serif;margin:28px 0 4px;color:#fff}',
+'#sao-painel h3{font:600 16px/1.3 "Avenir Next",-apple-system,sans-serif;margin:20px 0 4px;color:#d9d0ff}',
+'#sao-painel p{margin:0 0 8px;color:#cfc7ef;max-width:62ch}',
+'#sao-painel .sao-estado{padding:40px 0;font-size:17px;color:#d9d0ff}',
+'#sao-painel .sao-resumo{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:center;margin-top:6px;',
+'padding:20px;border-radius:16px;background:rgba(232,197,122,.07);border:1px solid rgba(232,197,122,.35)}',
+'#sao-painel .sao-grande{font:700 56px/1 "Avenir Next",-apple-system,sans-serif;color:#e8c57a;font-variant-numeric:tabular-nums}',
+'#sao-painel .sao-grande small{font-size:28px;margin-left:2px}',
+'#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:18px}',
+'#sao-painel .sao-resumo p{margin:0}',
+'#sao-painel .sao-vidas{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}',
+'#sao-painel .sao-vidas div{background:rgba(20,16,52,.7);border-radius:12px;padding:12px 14px}',
+'#sao-painel .sao-vidas b{display:block;font:700 26px/1.1 "Avenir Next",-apple-system,sans-serif;color:#fff}',
+'#sao-painel .sao-vidas span{font-size:14px;color:#b9b0e0}',
+'#sao-painel .sao-conselho{grid-column:1/-1;margin-top:12px;color:#fff;font-weight:500}',
+'#sao-painel .sao-linha{color:#e8c57a;font-weight:600}',
+'#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}',
+'#sao-painel li.sao-carta{background:#1f1a45;border:1px solid #352d6e;border-radius:12px;padding:6px 6px 8px;font-size:12px;line-height:1.3;color:#c9c1ea;min-width:0;overflow-wrap:anywhere}',
+'#sao-painel li.sao-carta.cap{border-color:#e8c57a;box-shadow:0 0 0 1px #e8c57a,0 8px 24px rgba(232,197,122,.18)}',
+'#sao-painel .sao-foto{position:relative;margin-bottom:8px}',
+'#sao-painel li.sao-carta img{display:block;width:100%;aspect-ratio:771/1248;object-fit:contain;border-radius:9px}',
+'#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:4px 6px;border-radius:999px}',
+'#sao-painel .sao-etq.bonus{right:4px;background:#e8c57a;color:#1b1440}',
+'#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#e8c57a;border:1px solid #e8c57a}',
+'#sao-painel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+'#sao-painel .sao-jogo{color:#b9b0e0;margin-bottom:6px}',
+'#sao-painel dl{margin:0;display:grid;gap:3px}',
+'#sao-painel dl div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px;border-top:1px solid #2f2863;padding-top:3px}',
+'#sao-painel dt{color:#a99fd6}',
+'#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}',
+'#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:13px;line-height:1.2}',
+'#sao-painel li.sao-carta .papel{display:block;color:#e8c57a;font-weight:600;margin:2px 0 4px}',
+'#sao-painel li.sao-carta span{display:block}',
+'#sao-painel details{margin-top:28px;border-top:1px solid #352d6e;padding-top:14px}',
+'#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
+'@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
+].join('');
+var VERSAO = '5.1';
+function painel() {
+var st = document.getElementById('sao-estilo');
+if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
+if (st.textContent !== CSS) st.textContent = CSS;
+var el = document.getElementById('sao-painel');
+if (el && el.getAttribute('data-versao') === VERSAO) return el;
+if (el) el.remove();
+el = document.createElement('div');
+el.id = 'sao-painel';
+el.setAttribute('data-versao', VERSAO);
+el.setAttribute('role', 'dialog');
+el.setAttribute('aria-label', 'Otimizador Arcade');
+var topo = document.createElement('div');
+topo.className = 'sao-topo';
+var marca = document.createElement('div');
+marca.className = 'sao-marca';
+marca.appendChild(document.createTextNode('Otimizador '));
+var m2 = document.createElement('span');
+m2.textContent = 'Arcade';
+marca.appendChild(m2);
+var fechar = document.createElement('button');
+fechar.type = 'button';
+fechar.textContent = 'Fechar otimizador';
+fechar.onclick = function () { el.remove(); };
+topo.appendChild(marca);
+topo.appendChild(fechar);
+var corpo = document.createElement('div');
+corpo.id = 'sao-corpo';
+el.appendChild(topo);
+el.appendChild(corpo);
+document.body.appendChild(el);
+return el;
+}
+function estado(texto) {
+painel();
+var c = document.getElementById('sao-corpo');
+c.innerHTML = '';
+var p = document.createElement('p');
+p.className = 'sao-estado';
+p.setAttribute('role', 'status');
+p.textContent = texto;
+c.appendChild(p);
+}
+function no(tag, classe, texto) {
+var e = document.createElement(tag);
+if (classe) e.className = classe;
+if (texto !== undefined) e.textContent = texto;
+return e;
+}
+function dec1(x) { return x.toFixed(1).replace('.', ','); }
+function cartaTile(c, papel, capitao) {
+var li = no('li', 'sao-carta' + (capitao ? ' cap' : ''));
+var b = Math.round((c.bonus - 1) * 100);
+var foto = no('div', 'sao-foto');
+foto.setAttribute('aria-hidden', 'true');
+if (c.foto) {
+var img = document.createElement('img');
+img.src = c.foto;
+img.alt = '';
+img.loading = 'lazy';
+foto.appendChild(img);
+}
+if (b) foto.appendChild(no('span', 'sao-etq bonus', '+' + b + ' %'));
+if (capitao) foto.appendChild(no('span', 'sao-etq cap', 'Capitão'));
+li.appendChild(foto);
+li.appendChild(no('strong', '', c.nome));
+var pp = no('span', 'papel', papel + (capitao ? ', capitão' : ''));
+if (b) pp.appendChild(no('span', 'sr', ', bónus de ' + b + ' %'));
+li.appendChild(pp);
+li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
+var dl = no('dl');
+function linha(rotulo, valor) { var d = no('div'); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
+linha('Prevista', String(Math.round(c.m.mu)));
+linha('Titular', pct(c.m.pTit));
+if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
+else linha('Golo ou assist.', pct(c.m.pDec));
+if (c.m.temOdds) linha(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? 'Golos sofridos' : 'Golos da equipa', dec1(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? c.m.lAg : c.m.lFor));
+li.appendChild(dl);
+return li;
+}
+function render(blocos) {
+painel();
+var c = document.getElementById('sao-corpo');
+c.innerHTML = '';
+blocos.forEach(function (b) {
+var tipo = b[0], v = b[1];
+if (tipo === 'resumo') {
+var r = no('section', 'sao-resumo');
+r.setAttribute('aria-labelledby', 'sao-tit-resumo');
+var grande = no('div', 'sao-grande');
+grande.setAttribute('aria-hidden', 'true');
+grande.appendChild(document.createTextNode(String(Math.round(v.p * 100))));
+grande.appendChild(no('small', '', '%'));
+var txt = no('div');
+var h = no('h2', '', 'Resumo: alvo de ' + v.alvo + ' pontos');
+h.id = 'sao-tit-resumo';
+txt.appendChild(h);
+txt.appendChild(no('p', '', 'Melhor equipa, ' + v.quando + ': ' + pct(v.p) + ' de probabilidade de passar. Pontuação média esperada: ' + v.media + '.'));
+r.appendChild(grande);
+r.appendChild(txt);
+var vidas = no('div', 'sao-vidas');
+var v1 = no('div'); v1.appendChild(no('b', '', pct(v.pelo1))); v1.appendChild(no('span', '', 'Com as ' + v.nPlano + ' vidas submetidas já, sem repetir cartas.'));
+var v2 = no('div'); v2.appendChild(no('b', '', pct(v.pSeq))); v2.appendChild(no('span', '', 'Uma vida de cada vez, sempre com a melhor equipa (estimativa).'));
+vidas.appendChild(v1); vidas.appendChild(v2);
+r.appendChild(vidas);
+r.appendChild(no('p', 'sao-conselho', v.conselho));
+c.appendChild(r);
+} else if (tipo === 'equipa') {
+var ul = no('ul', 'sao-cartas');
+v.eq.forEach(function (cc, t) {
+ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
+});
+c.appendChild(ul);
+var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
+c.appendChild(no('p', '', 'Resultado conhecido depois do jogo de ' + hora(ultimo) + '.'));
+} else if (tipo === 'linha') {
+c.appendChild(no('p', 'sao-linha', v));
+} else if (tipo === 'registo') {
+var sec = no('section');
+sec.appendChild(no('h2', '', 'Registo de previsões'));
+sec.appendChild(no('p', '', 'Há ' + v + ' previsões guardadas neste Chrome. Copia o registo para o comparar com os resultados reais (instruções no LEIA-ME).'));
+var bt = no('button', '', 'Copiar registo de previsões');
+bt.type = 'button';
+var est = no('p', '', '');
+est.setAttribute('role', 'status');
+bt.onclick = function () {
+var txt = localStorage.getItem('sao-registo') || '';
+function feito() { est.textContent = 'Registo copiado: ' + v + ' previsões.'; }
+function alternativa() {
+var ta = document.createElement('textarea');
+ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+document.body.appendChild(ta); ta.select();
+var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+ta.remove();
+if (ok) feito(); else est.textContent = 'Não consegui copiar. Tenta outra vez.';
+}
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(feito, alternativa);
+else alternativa();
+};
+sec.appendChild(bt);
+sec.appendChild(est);
+c.appendChild(sec);
+} else if (tipo === 'notas') {
+var d = no('details');
+d.appendChild(no('summary', '', 'Como é feito o cálculo'));
+d.appendChild(no('p', '', v));
+c.appendChild(d);
+} else {
+c.appendChild(no(tipo, '', v));
+}
+});
+var t = c.querySelector('h2');
+if (t) { t.tabIndex = -1; t.focus(); }
+}
+function rngNormal() {
+var u = 0, v = 0;
+while (u === 0) u = Math.random();
+while (v === 0) v = Math.random();
+return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function poisson(l) {
+var L = Math.exp(-l), k = 0, p = 1;
+do { k++; p *= Math.random(); } while (p > L && k < 12);
+return k - 1;
+}
+function normCdf(z) {
+var t = 1 / (1 + 0.2316419 * Math.abs(z));
+var d = 0.3989423 * Math.exp(-z * z / 2);
+var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+return z > 0 ? 1 - p : p;
+}
+function media(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : 0; }
+function desvio(a) {
+if (a.length < 2) return 0;
+var m = media(a);
+return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));
+}
+function encolhe(m, n, m0, n0) { return (m * n + m0 * n0) / (n + n0); }
+function clip(x) { return x < 0 ? 0 : (x > 100 ? 100 : x); }
+function pct(x) { return Math.round(x * 100) + '\u00a0%'; }
+function hora(d) { return d.toLocaleString('pt-PT', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }); }
+var antigo = document.getElementById('sao-painel');
+if (antigo) antigo.remove();
+var client = window.__APOLLO_CLIENT__;
+if (!client) { render([['h2', 'Otimizador Arcade'], ['p', 'Não encontrei os dados da página. Abre o Sorare no Chrome, entra no Arcade, abre o nível e carrega em Adicionar equipa. Depois volta a abrir o marcador.']]); return; }
+var q = Array.from(client.getObservableQueries('all').values()).find(function (o) {
+var v = o.variables || {};
+return v.taskId && v.filters && v.filters.positions;
+});
+if (!q) { render([['h2', 'Otimizador Arcade'], ['p', 'Não estás no compositor de equipa. No tabuleiro do Arcade, abre o nível que queres jogar e carrega em Adicionar equipa. Depois volta a abrir o marcador.']]); return; }
+estado('A ler as tuas cartas elegíveis para este nível...');
+var cartas = [], alvo = null;
+var posicoes = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
+for (var pi = 0; pi < posicoes.length; pi++) {
+var after = null;
+for (var pag = 0; pag < 40; pag++) {
+var r = await client.query({
+query: q.query, fetchPolicy: 'network-only',
+variables: Object.assign({}, q.variables, {
+pageSize: 50, after: after,
+filters: Object.assign({}, q.variables.filters, { positions: [posicoes[pi]], includeUsed: false, starterOddsBasisPointsRange: { min: 0, max: 10000 } })
+})
+});
+var task = r.data.currentUser.task;
+alvo = task.target;
+var b = task.myFilteredBench;
+b.nodes.forEach(function (n) {
+var p = n.anyPlayer || {};
+if ((p.activeInjuries || []).length) return;
+(n.eligiblePlayerGameScores || []).forEach(function (gs) {
+var G = gs.anyGame || {};
+var st = gs.anyPlayerGameStats || {};
+var odds = st.footballPlayingStatusOdds || {};
+var eq = (st.anyTeam || {}).slug;
+var casa = (G.homeTeam || {}).slug === eq;
+cartas.push({
+pos: posicoes[pi], slug: p.slug, nome: p.displayName, carta: (n.anyCard || {}).slug || p.slug,
+foto: n.pictureUrl || (n.anyCard || {}).pictureUrl || '',
+bonus: n.bonus || 1, l10: n.lastTenPlayedSo5AverageScore, raw: p.rawPlayerGameScores || [],
+g: {
+id: G.id, data: new Date(G.date), casa: casa, eq: eq,
+vs: casa ? (G.awayTeam || {}).code : (G.homeTeam || {}).code,
+start: odds.starterOddsBasisPoints, proj: gs.projectedScore, estado: G.statusTyped
+}
+});
+});
+});
+if (!b.pageInfo.hasNextPage) break;
+after = b.pageInfo.endCursor;
+}
+}
+var agora = Date.now();
+var maxH = HORIZONTES[HORIZONTES.length - 1].horas;
+cartas = cartas.filter(function (c) {
+var t = c.g.data.getTime();
+return c.g.estado === 'scheduled' && t > agora + 3 * 60000 && t < agora + maxH * 3600000 && c.g.start !== 0;
+});
+if (!cartas.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não encontrei cartas tuas com jogos elegíveis nos próximos dias para este nível.']]); return; }
+cartas.forEach(function (c) {
+var pt = (c.g.start != null ? c.g.start / 10000 : 0.6);
+c.pre = (c.g.proj > 0 ? c.g.proj : (c.l10 || 0)) * c.bonus * (0.3 + 0.7 * pt);
+});
+var porPos = {};
+cartas.forEach(function (c) { (porPos[c.pos] = porPos[c.pos] || []).push(c); });
+var escolhidas = [];
+Object.keys(porPos).forEach(function (k) {
+porPos[k].sort(function (a, b) { return b.pre - a.pre; });
+escolhidas = escolhidas.concat(porPos[k].slice(0, k === 'Goalkeeper' ? 18 : 36));
+});
+estado('A ir buscar o histórico e as odds dos jogos de ' + escolhidas.length + ' jogadores...');
+var hist = {}, jogos = {};
+var slugs = Array.from(new Set(escolhidas.map(function (c) { return c.slug; })));
+async function api(gql) {
+var resp = await fetch('https://api.sorare.com/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: gql }) });
+return resp.json();
+}
+function lerHistorico(pl) {
+if (!pl) return;
+hist[pl.slug] = (pl.so5Scores || []).map(function (s) {
+var st = s.playerGameStats || {};
+var d = {}, w = {};
+(s.detailedScore || []).forEach(function (e) { d[e.stat] = e.statValue || 0; w[e.stat] = e.points; });
+return {
+pts: s.score || 0, dec: (s.decisiveScore || {}).totalScore, min: st.minsPlayed || 0, tit: st.gameStarted === 1,
+g: d.goals || 0, a: d.goal_assist || 0, sot: d.ontarget_scoring_att || 0, bcm: d.big_chance_missed || 0,
+bcc: d.big_chance_created || 0, kp: d.adjusted_total_att_assist || 0,
+neg: (d.red_card || 0) + (d.error_lead_to_goal || 0) + (d.penalty_conceded || 0) + (d.own_goals || 0),
+gc: d.goals_conceded || 0, wgc: w.goals_conceded
+};
+});
+}
+async function lotes(lista, n, fn) {
+for (var i = 0; i < lista.length; i += n) {
+await Promise.all(lista.slice(i, i + n).map(fn));
+await new Promise(function (ok) { setTimeout(ok, 250); });
+}
+}
+var MEM_HIST = 12 * 3600000, MEM_ODDS = 3600000;
+function lerMem(chave, validade) {
+try { var v = JSON.parse(localStorage.getItem(chave) || 'null'); return v && Date.now() - v.t < validade ? v.d : null; } catch (e) { return null; }
+}
+function gravarMem(chave, dados) { try { localStorage.setItem(chave, JSON.stringify({ t: Date.now(), d: dados })); } catch (e) {  } }
+var bloqueado = false, daMemoria = 0;
+var pedidos = [];
+var porPedir = slugs.filter(function (s) { var m = lerMem('sao-hist:' + s, MEM_HIST); if (m) { hist[s] = m; daMemoria++; return false; } return true; });
+pedidos.push(lotes(porPedir, 4, function (s) {
+if (bloqueado) return Promise.resolve();
+return api('{ players(slugs:' + JSON.stringify([s]) + ') { slug ... on Player { so5Scores(last:10) { score decisiveScore { totalScore } playerGameStats { minsPlayed gameStarted } detailedScore { stat statValue points } } } } }')
+.then(function (js) {
+((js.data && js.data.players) || []).forEach(function (pl) { lerHistorico(pl); if (pl && hist[pl.slug]) gravarMem('sao-hist:' + pl.slug, hist[pl.slug]); });
+})
+.catch(function () { bloqueado = true; });
+}));
+var memJogos = lerMem('sao-jogos', MEM_ODDS) || {};
+var ids = Array.from(new Set(escolhidas.map(function (c) { return c.g.id; }).filter(Boolean))).filter(function (id) {
+if (memJogos[id]) { jogos[id] = memJogos[id]; return false; } return true;
+});
+for (var gi = 0; gi < ids.length; gi += 40) {
+var lote = ids.slice(gi, gi + 40);
+pedidos.push(api('{ football { ' + lote.map(function (id, n) {
+return 'g' + n + ': game(id:' + JSON.stringify(String(id).replace('Game:', '')) + ') { id homeTeam { slug } homeStats { ... on FootballTeamGameStats { cleanSheetOdds } } awayStats { ... on FootballTeamGameStats { cleanSheetOdds } } }';
+}).join(' ') + ' } }').then(function (js) {
+var f = (js.data && js.data.football) || {};
+Object.keys(f).forEach(function (k) {
+var g = f[k];
+if (!g) return;
+jogos[g.id] = { casa: (g.homeTeam || {}).slug, csCasa: (g.homeStats || {}).cleanSheetOdds || null, csFora: (g.awayStats || {}).cleanSheetOdds || null };
+});
+}).catch(function () { bloqueado = true; }));
+}
+await Promise.all(pedidos);
+gravarMem('sao-jogos', Object.assign({}, memJogos, jogos));
+var semHist = slugs.length - Object.keys(hist).length;
+function lambdaSofridos(odd) {
+if (!odd || odd <= 1) return 1.35;
+var p = Math.min(0.85, Math.max(0.03, 0.95 / odd));
+return -Math.log(p);
+}
+var amostraJogo = {};
+function golosJogo(id) {
+if (amostraJogo[id]) return amostraJogo[id];
+var j = jogos[id] || {};
+var lc = lambdaSofridos(j.csCasa), lf = lambdaSofridos(j.csFora);
+var gc = new Int8Array(SIMS), gf = new Int8Array(SIMS);
+for (var k = 0; k < SIMS; k++) { gc[k] = poisson(lf); gf[k] = poisson(lc); }
+amostraJogo[id] = { casa: j.casa, gc: gc, gf: gf, lMarcaCasa: lf, lMarcaFora: lc, temOdds: !!(j.csCasa && j.csFora) };
+return amostraJogo[id];
+}
+function binom(n, p) { var k = 0; for (var i = 0; i < n; i++) if (Math.random() < p) k++; return k; }
+estado('A simular ' + SIMS + ' cenários por jogador...');
+escolhidas.forEach(function (c) {
+var P = PRIOR[c.pos];
+var detalhe = !!hist[c.slug];
+var h = hist[c.slug] || c.raw.filter(function (x) { return x !== null; }).map(function (x) {
+return { pts: x, dec: 35, min: x > 0 ? 90 : 0, tit: x > 0, g: 0, a: 0, sot: 0, bcm: 0, bcc: 0, kp: 0, neg: 0, gc: 0 };
+});
+var jogou = h.filter(function (x) { return x.min > 0; });
+var titJ = jogou.filter(function (x) { return x.tit; });
+var supJ = jogou.filter(function (x) { return !x.tit; });
+var naoTit = h.filter(function (x) { return !x.tit; }).length;
+var pTit = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
+var pEntra = encolhe(naoTit ? supJ.length / naoTit : 0.35, naoTit, 0.35, 4);
+var M = jogou.reduce(function (s, x) { return s + x.min; }, 0);
+function soma(campo) { return jogou.reduce(function (s, x) { return s + (x[campo] || 0); }, 0); }
+var g90 = P.g90, a90 = P.a90;
+if (detalhe && M > 0) {
+var gObs = soma('g') * 90 / M, gProxy = (0.30 * soma('sot') + 0.35 * soma('bcm')) * 90 / M;
+var aObs = soma('a') * 90 / M, aProxy = (AFINADO.kPasse * soma('kp') + 0.20 * soma('bcc')) * 90 / M;
+g90 = encolhe(AFINADO.pesoReal * gObs + (1 - AFINADO.pesoReal) * gProxy, M, P.g90, 450);
+a90 = encolhe(AFINADO.pesoReal * aObs + (1 - AFINADO.pesoReal) * aProxy, M, P.a90, 450);
+}
+var sG = Math.min(0.6, g90 / GOLOS_LIGA), sA = Math.min(0.5, a90 / GOLOS_LIGA);
+var pNeg = encolhe(jogou.length ? soma('neg') / jogou.length : 0.03, jogou.length, 0.03, 5);
+var pesos = h.map(function (x) { return x.wgc; }).filter(function (w) { return typeof w === 'number' && w < 0; });
+var wgc = pesos.length ? pesos[0] : P.wgc;
+var fmT = titJ.length ? Math.min(1, media(titJ.map(function (x) { return x.min; })) / 90) : 0.9;
+var fmS = supJ.length ? Math.min(0.6, media(supJ.map(function (x) { return x.min; })) / 90) : 0.28;
+var aaT = titJ.map(function (x) { return x.pts - (typeof x.dec === 'number' ? x.dec : 35); });
+var aaS = supJ.map(function (x) { return x.pts - (typeof x.dec === 'number' ? x.dec : 35); });
+var muAA = aaT.length >= 3 ? media(aaT) : encolhe(aaT.length ? media(aaT) : (c.l10 || 40) - 38, aaT.length, (c.l10 || 40) - 38, 2);
+var sdAA = AFINADO.escDisp * Math.sqrt((aaT.length * Math.pow(desvio(aaT) || 14, 2) + 5 * 196) / (aaT.length + 5));
+var muAAs = encolhe(aaS.length ? media(aaS) : 2, aaS.length, 2, 3);
+var sdAAs = Math.sqrt((aaS.length * Math.pow(desvio(aaS) || 8, 2) + 3 * 64) / (aaS.length + 3));
+var J = golosJogo(c.g.id);
+var ehCasa = J.casa ? J.casa === c.g.eq : c.g.casa;
+var lFor = ehCasa ? J.lMarcaCasa : J.lMarcaFora, lAg = ehCasa ? J.lMarcaFora : J.lMarcaCasa;
+var pCs = Math.exp(-lAg);
+var gr = c.pos === 'Goalkeeper';
+var sdInd = Math.sqrt(Math.max(sdAA * sdAA - wgc * wgc * lAg, 0.5 * sdAA * sdAA));
+function titular(k, ajuste, conta) {
+var marcou = ehCasa ? J.gc[k] : J.gf[k], sofreu = ehCasa ? J.gf[k] : J.gc[k];
+if (Math.random() > AFINADO.golosComuns) { marcou = poisson(lFor); sofreu = poisson(lAg); }
+var g = binom(marcou, sG * fmT);
+var a = binom(marcou - g, sA * fmT);
+var cs = (gr && sofreu === 0 && fmT >= 0.66) ? 1 : 0;
+var kk = g + a + cs - (Math.random() < pNeg ? 1 : 0);
+if (conta && g + a > 0) conta.n++;
+var aa = muAA + ajuste + wgc * (sofreu - lAg) + sdInd * rngNormal();
+return clip(escada(kk) + (kk > 0 ? Math.max(aa, 0) : aa));
+}
+function suplente(k) {
+var marcou = ehCasa ? J.gc[k] : J.gf[k];
+if (Math.random() > AFINADO.golosComuns) marcou = poisson(lFor);
+var g = binom(marcou, sG * fmS);
+var a = binom(marcou - g, sA * fmS);
+var kk = g + a;
+var aa = muAAs + sdAAs * rngNormal();
+return clip(escada(kk) + (kk > 0 ? Math.max(aa, 0) : aa));
+}
+var piloto = 0, NP = 4000;
+for (var k1 = 0; k1 < NP; k1++) piloto += titular(k1, 0, null);
+piloto /= NP;
+var mTit = titJ.length ? media(titJ.map(function (x) { return x.pts; })) : (c.l10 || 40);
+var alvoMedia = c.g.proj > 0 ? c.g.proj + AFINADO.soma[c.pos] : piloto;
+var ajuste = alvoMedia - piloto;
+var arr = new Float32Array(SIMS);
+var s = 0, s2 = 0, conta = { n: 0 }, nTit = 0;
+for (var k = 0; k < SIMS; k++) {
+var u = Math.random(), x;
+if (u < pTit) { x = titular(k, ajuste, conta); nTit++; }
+else if (u < pTit + (1 - pTit) * pEntra) x = suplente(k);
+else x = 0;
+arr[k] = x; s += x; s2 += x * x;
+}
+c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
+c.m = { pTit: pTit, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
+pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
+});
+function otimizar(horas, excluir, cobertos) {
+var lim = agora + horas * 3600000;
+var pool = escolhidas.filter(function (c) { return c.g.data.getTime() < lim && !excluir[c.carta]; });
+function top(pos, k) {
+var l = pool.filter(function (c) { return c.pos === pos; });
+var a = l.slice().sort(function (x, y) { return y.mb * y.bonus - x.mb * x.bonus; }).slice(0, k);
+var b = l.slice().sort(function (x, y) { return (y.mb + Math.sqrt(y.vb)) * y.bonus - (x.mb + Math.sqrt(x.vb)) * x.bonus; }).slice(0, k);
+return Array.from(new Set(a.concat(b)));
+}
+var G = top('Goalkeeper', 4), D = top('Defender', 7), M = top('Midfielder', 7), F = top('Forward', 7);
+if (!G.length || !D.length || !M.length || !F.length) return null;
+var X = Array.from(new Set(D.concat(M, F)));
+var cand = [], limiar = 0, vistos = {};
+G.forEach(function (g) { D.forEach(function (d) { M.forEach(function (m) { F.forEach(function (f) { X.forEach(function (x) {
+var eq = [g, d, m, f, x];
+var sl = {};
+for (var t = 0; t < 5; t++) { if (sl[eq[t].slug]) return; sl[eq[t].slug] = 1; }
+var chave = eq.map(function (c) { return c.carta; }).sort().join(',');
+if (vistos[chave]) return; vistos[chave] = 1;
+var mu = 0, va = 0;
+eq.forEach(function (c) { mu += c.mb * c.bonus; va += c.vb * c.bonus * c.bonus; });
+for (var cap = 0; cap < 5; cap++) {
+var c = eq[cap];
+var m2 = mu + 0.5 * c.mb;
+var v2 = va - c.vb * c.bonus * c.bonus + c.vb * (c.bonus + 0.5) * (c.bonus + 0.5);
+var p = 1 - normCdf((alvo - m2) / Math.sqrt(v2 * 1.15));
+if (p <= limiar) continue;
+cand.push({ eq: eq, cap: cap, pAprox: p });
+if (cand.length > 3000) {
+cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
+cand.length = 400;
+limiar = cand[399].pAprox;
+}
+}
+}); }); }); }); });
+cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
+cand = cand.slice(0, 400);
+var melhor = null;
+cand.forEach(function (l) {
+var ok = 0, novo = 0, soma = 0;
+for (var k = 0; k < SIMS; k++) {
+var tot = 0;
+for (var t = 0; t < 5; t++) { var c = l.eq[t]; tot += c.base[k] * (c.bonus + (t === l.cap ? 0.5 : 0)); }
+soma += tot;
+if (tot >= alvo) { ok++; if (!cobertos || !cobertos[k]) novo++; }
+}
+l.p = ok / SIMS; l.media = soma / SIMS; l.ganho = novo / SIMS;
+if (!melhor || l.ganho > melhor.ganho) melhor = l;
+});
+if (melhor) {
+melhor.passa = new Uint8Array(SIMS);
+for (var k = 0; k < SIMS; k++) {
+var tot = 0;
+for (var t = 0; t < 5; t++) { var c = melhor.eq[t]; tot += c.base[k] * (c.bonus + (t === melhor.cap ? 0.5 : 0)); }
+melhor.passa[k] = tot >= alvo ? 1 : 0;
+}
+}
+return melhor;
+}
+var resultados = [];
+for (var h = 0; h < HORIZONTES.length; h++) {
+estado('A procurar a melhor equipa: ' + HORIZONTES[h].nome.toLowerCase() + '...');
+await new Promise(function (r) { setTimeout(r, 20); });
+var rh = otimizar(HORIZONTES[h].horas, {});
+var anterior = h > 0 ? resultados[h - 1] : null;
+if (anterior && (!rh || rh.p < anterior.p + 0.01)) rh = anterior;
+resultados.push(rh);
+}
+var validos = resultados.filter(Boolean);
+if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
+var best = validos.reduce(function (a, b) { return b.p > a.p ? b : a; });
+var idx = resultados.indexOf(best);
+if (idx > 0 && resultados[0] && best.p - resultados[0].p < 0.02) idx = 0;
+estado('A preparar o plano para as 4 vidas...');
+await new Promise(function (r) { setTimeout(r, 20); });
+var plano = [resultados[idx]], usadas = {};
+var cobertos = new Uint8Array(SIMS);
+var hPlano = HORIZONTES[HORIZONTES.length - 1].horas;
+for (var v = 1; v < 4; v++) {
+var ant = plano[v - 1];
+ant.eq.forEach(function (c) { usadas[c.carta] = 1; });
+for (var k0 = 0; k0 < SIMS; k0++) if (ant.passa[k0]) cobertos[k0] = 1;
+var nx = otimizar(hPlano, usadas, cobertos);
+if (!nx) break;
+plano.push(nx);
+}
+var pelo1 = 0;
+for (var k = 0; k < SIMS; k++) { for (var j = 0; j < plano.length; j++) { if (plano[j].passa[k]) { pelo1++; break; } } }
+pelo1 /= SIMS;
+var pSeq = 1 - Math.pow(1 - resultados[idx].p, 4);
+var blocos = [];
+var conselho = pelo1 >= pSeq - 0.03
+? 'Conselho: submete as vidas todas já. Ganhas tempo e perdes pouca probabilidade.'
+: 'Conselho: joga uma vida de cada vez. As vidas 2 a 4 do plano são mais fracas, porque não podem repetir as melhores cartas. Volta a correr o otimizador antes de cada vida.';
+blocos.push(['resumo', {
+alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(),
+pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho
+}]);
+if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos. Usei o que estava guardado e o resto com menos informação. Espera uns 10 minutos antes de voltar a correr o otimizador.']);
+if (semHist > slugs.length / 2) blocos.push(['p', 'Aviso: não consegui obter o histórico de ' + semHist + ' jogadores. Para esses usei só as últimas 5 pontuações, por isso o resultado é menos fiável.']);
+if (!Object.keys(jogos).length) blocos.push(['p', 'Aviso: não consegui obter as odds dos jogos. O cálculo foi feito sem golos esperados.']);
+function chaveEq(res) { return res.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + res.eq[res.cap].carta; }
+var jaMostradas = {};
+for (var hh = 0; hh < HORIZONTES.length; hh++) {
+blocos.push(['h2', 'Opção ' + (hh + 1) + ': ' + HORIZONTES[hh].nome]);
+var rr = resultados[hh];
+if (!rr) { blocos.push(['p', 'Não há jogadores suficientes com jogos neste período.']); continue; }
+var ch = chaveEq(rr);
+if (jaMostradas[ch]) {
+blocos.push(['p', 'A melhor equipa é a mesma da opção ' + jaMostradas[ch] + '. Esperar por mais jogos não traz uma equipa melhor.']);
+continue;
+}
+jaMostradas[ch] = hh + 1;
+blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
+blocos.push(['equipa', rr]);
+}
+blocos.push(['h2', 'Plano de 4 vidas ao mesmo tempo']);
+blocos.push(['p', 'Cada vida é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
+plano.forEach(function (e, n) {
+if (n === 0) return;
+blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);
+blocos.push(['equipa', e]);
+});
+blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare mais uma correção afinada com 1361 jogos passados: 5 pontos nos guarda-redes, 6,5 nos defesas e avançados, 8 nos médios. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. O capitão soma 50 % ao bónus da carta. A equipa és tu que a montas e submetes no Sorare.']);
+window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
+var nRegisto = 0;
+try {
+var REG = 'sao-registo', agoraT = Date.now();
+var reg = JSON.parse(localStorage.getItem(REG) || '{"v":1,"jog":{},"eq":[]}');
+var limite = agoraT - 60 * 24 * 3600000;
+Object.keys(reg.jog).forEach(function (k) { if (reg.jog[k].dj < limite) delete reg.jog[k]; });
+reg.eq = reg.eq.filter(function (e) { return e.t >= limite; });
+var r1 = function (x) { return Math.round(x * 1000) / 1000; };
+escolhidas.forEach(function (c) {
+var idj = String(c.g.id).replace('Game:', '');
+reg.jog[c.slug + '|' + idj] = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
+start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
+dp: r1(Math.sqrt(c.vb)), v: VERSAO };
+});
+var guardaEq = function (e, tipo) {
+if (!e) return;
+reg.eq.push({ t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), media: r1(e.media), v: VERSAO,
+cartas: e.eq.map(function (c, t) { return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap }; }) });
+};
+guardaEq(resultados[idx], 'melhor');
+plano.forEach(function (e, n) { if (n > 0) guardaEq(e, 'vida' + (n + 1)); });
+localStorage.setItem(REG, JSON.stringify(reg));
+nRegisto = Object.keys(reg.jog).length;
+} catch (e) {  }
+if (nRegisto) blocos.push(['registo', nRegisto]);
+render(blocos);
+})();
