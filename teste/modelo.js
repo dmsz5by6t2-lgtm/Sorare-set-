@@ -89,8 +89,15 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   const muAA = n >= 3 ? pr.mAA : encolhe(n ? pr.mAA : base, n, base, 2);
   const sdAA = th.escDisp * Math.sqrt((n * Math.pow(pr.dAA || th.sdAA0, 2) + th.nAA0 * th.sdAA0 * th.sdAA0) / (n + th.nAA0));
   const { lFor, lAg, wgc, fmT, pNeg, gr } = pr;
-  const sdInd = Math.sqrt(Math.max(sdAA * sdAA - wgc * wgc * lAg, th.piso * sdAA * sdAA));
+  // dominio do jogo (opcional): fator comum ao jogo, com sinal + para a casa e - para os visitantes;
+  // th.dom[pos] e o peso desse fator na parte geral; a variancia individual baixa na mesma medida
+  const dom = th.dom ? (th.dom[alvo.pos] || 0) : 0;
+  // kWgc (opcional): multiplica o efeito dos golos sofridos na parte geral (numero ou por posicao)
+  const kW = th.kWgc === undefined ? 1 : (typeof th.kWgc === 'object' ? (th.kWgc[alvo.pos] === undefined ? 1 : th.kWgc[alvo.pos]) : th.kWgc);
+  const sdInd0 = Math.sqrt(Math.max(sdAA * sdAA - kW * kW * wgc * wgc * lAg, th.piso * sdAA * sdAA));
+  const sdInd = Math.sqrt(Math.max(sdInd0 * sdInd0 - dom * dom, 0.25 * sdAA * sdAA));
   const nG = golos ? golos.m.length : 0;
+  const zz = golos && golos.z ? golos.z : null;
   function um(aj, k) {
     let marcou, sofreu;
     if (golos && rnd() <= th.golosComuns) { marcou = golos.m[k % nG]; sofreu = golos.s[k % nG]; }
@@ -99,7 +106,8 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
     const a = binom(marcou - g, sA * fmT);
     const cs = (gr && sofreu === 0 && fmT >= 0.66) ? 1 : 0;
     const kk = g + a + cs - (rnd() < pNeg ? 1 : 0);
-    const aa = muAA + aj + wgc * (sofreu - lAg) + sdInd * normal();
+    const zd = dom ? (zz ? zz[k % nG] : normal()) : 0;
+    const aa = muAA + aj + kW * wgc * (sofreu - lAg) + dom * zd + sdInd * normal();
     return clip(escada(kk) + (kk > 0 ? Math.max(aa, 0) : aa));
   }
   let piloto = 0;
