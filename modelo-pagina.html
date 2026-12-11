@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otimizador Arcade Sorare</title>
+<style>
+/* VOICE: prático, claro, lido por VoiceOver
+   IDEA: o tabuleiro Divination do Arcade, de noite
+   PICTURE: o botão de copiar, a dourado, no topo
+   COLOUR and TYPE: índigo profundo, pergaminho, dourado das cartas; letra do sistema e Avenir Next nos títulos
+   LAYOUT: uma coluna, passos numerados em texto simples */
+:root{color-scheme:dark;--bg:#120f2e;--ink:#efe9ff;--muted:#c9c1ea;--card:#1f1a45;--line:#352d6e;--acc:#e8c57a;--accInk:#1b1440}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 50% at 85% 0%,#2a2163 0%,#16123a 50%,#0e0b26 100%) fixed,var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1{font:600 clamp(32px,5vw,46px)/1.05 "Avenir Next",-apple-system,sans-serif;margin:0 0 12px;text-wrap:balance}
+h2{font:600 24px/1.2 "Avenir Next",-apple-system,sans-serif;margin:36px 0 10px}
+p{margin:0 0 12px;max-width:68ch;color:var(--muted)}
+h1 span{color:var(--acc)}
+ol{padding-left:1.4em}li{margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:22px 0}
+.bm{display:inline-block;background:var(--acc);color:var(--accInk);font:600 20px/1 -apple-system,sans-serif;text-decoration:none;padding:16px 22px;border-radius:10px;min-height:44px}
+button{font:600 17px/1 -apple-system,sans-serif;background:var(--acc);color:var(--accInk);border:0;border-radius:10px;padding:14px 18px;min-height:44px;cursor:pointer;margin:12px 12px 0 0}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+textarea{width:100%;height:110px;font:13px/1.4 ui-monospace,Menlo,monospace;background:#0e0b26;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px}
+#estado{font-weight:600;margin-top:10px;color:var(--acc)}
+li{color:var(--muted)}
+.card{box-shadow:0 18px 40px rgba(5,3,20,.45)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Otimizador <span>Arcade</span> do Sorare</h1>
+<p>Escolhe a equipa com maior probabilidade de passar o alvo do nível em que estás no Arcade. Usa as tuas cartas e o bónus de cada uma, as previsões do Sorare e a probabilidade de cada jogador ser titular. Usa também o histórico detalhado dos últimos 10 jogos de cada jogador (golos, assistências, remates à baliza, grandes oportunidades, minutos, titular ou não) e os golos esperados de cada equipa, calculados a partir das odds das casas de apostas. Testa as combinações possíveis e cada escolha de capitão, e simula 20 mil cenários. Versão 5.1.</p>
+
+<section class="card" aria-labelledby="t-instalar">
+<h2 id="t-instalar" style="margin-top:0">1. Copiar o otimizador</h2>
+<p>O otimizador é um marcador do Chrome. Carrega no botão abaixo para copiar o código do marcador.</p>
+<button id="copiar" type="button">Copiar código do marcador</button>
+<p id="estado" role="status" aria-live="polite"></p>
+<p>Se tiveres rato, também podes arrastar este botão para a barra de marcadores do Chrome: <a class="bm" href="__BOOKMARKLET__" aria-label="Otimizador Arcade, link do marcador para arrastar">Otimizador Arcade</a></p>
+<label for="codigo">Código do marcador, caso a cópia automática falhe. Seleciona tudo com Command A e copia com Command C.</label>
+<textarea id="codigo" readonly>__BOOKMARKLET__</textarea>
+</section>
+
+<section class="card" aria-labelledby="t-marcador">
+<h2 id="t-marcador" style="margin-top:0">2. Criar o marcador no Chrome</h2>
+<ol>
+<li>No Chrome, abre o gestor de marcadores com Command, Option e B.</li>
+<li>Abre o menu de três pontos do gestor, no canto superior direito, e escolhe Adicionar novo marcador.</li>
+<li>No campo Nome, escreve Otimizador Arcade.</li>
+<li>No campo URL, cola o código que copiaste, com Command V.</li>
+<li>Carrega em Guardar.</li>
+</ol>
+<p>Só precisas de fazer isto uma vez.</p>
+</section>
+
+<section class="card" aria-labelledby="t-usar">
+<h2 id="t-usar" style="margin-top:0">3. Usar antes de cada tentativa</h2>
+<ol>
+<li>No Chrome, com sessão iniciada no Sorare, abre o tabuleiro do Arcade.</li>
+<li>Abre o nível que queres jogar e carrega em Adicionar equipa. Tens de estar neste ecrã, o compositor de equipa.</li>
+<li>Abre o marcador Otimizador Arcade a partir do menu Marcadores, na barra de menus do Mac (com o VoiceOver, Control, Option e M leva-te à barra de menus). Também podes usar a barra de marcadores do Chrome, que se mostra com Command, Shift e B.</li>
+<li>Aparece um painel com o título Otimizador Arcade. Demora cerca de 30 segundos, quase todos a recolher dados. Quando acabar, o VoiceOver lê o resultado.</li>
+<li>O painel tem títulos, por isso podes saltar entre secções com o rotor do VoiceOver. Começa por um resumo com a recomendação. Depois mostra três opções: jogos nas próximas 12 horas, até amanhã à noite, e nos próximos 3 dias e meio. Para cada uma diz a equipa, o capitão e a probabilidade de passar. No fim tem um plano para jogar as 4 vidas ao mesmo tempo, com equipas que não repetem cartas, e um conselho sobre se compensa submetê-las todas já ou jogar uma de cada vez.</li>
+<li>Monta a equipa no Sorare e submete-a tu. O otimizador não submete nada.</li>
+</ol>
+</section>
+
+<section aria-labelledby="t-limites">
+<h2 id="t-limites">O que deves saber</h2>
+<p>As probabilidades são estimativas para uma única tentativa. Em cada nível tens 4 vidas, por isso a probabilidade de passar ao longo das 4 tentativas é maior.</p>
+<p>Melhor altura para correr: podes trocar jogadores até começar o primeiro jogo da equipa. Por isso, o ideal é correr o otimizador outra vez cerca de uma hora antes desse jogo, quando já saíram os onzes. Se a equipa sugerida mudar, ajusta-a antes do apito inicial.</p>
+<p>Cartas novas dos packs: não precisas de fazer nada. O otimizador lê as tuas cartas no momento em que o abres, por isso as cartas novas entram logo. Abre os packs antes de correr o otimizador.</p>
+<p>Cartas em vidas a decorrer: uma carta só volta a poder ser usada quando a vida em que está terminar. O otimizador só usa as cartas que o Sorare te deixa escolher nesse momento. Por isso, volta a corrê-lo antes de cada vida.</p>
+<p>Várias vidas ao mesmo tempo: o Sorare deixa ter várias vidas em jogo ao mesmo tempo, mas sem repetir cartas. O plano de 4 vidas escolhe cada equipa nova para passar nos cenários em que as anteriores falham. Na prática, isto espalha as equipas por jogos e clubes diferentes. O resumo compara duas formas de jogar: submeter as 4 vidas já, ou jogar uma de cada vez com a melhor equipa disponível. Depois aconselha a melhor. A estimativa de jogar uma vida de cada vez supõe que nas jornadas seguintes consegues equipas tão boas como a de hoje.</p>
+<p>Como cada jogador é simulado: tal como o Sorare, a pontuação tem uma parte decisiva e uma parte geral. A parte decisiva começa nos 35 pontos. Sobe para 60 com a primeira ação positiva (golo ou assistência; para o guarda-redes também a baliza a zeros com 60 minutos ou mais) e mais 10 por cada ação seguinte. Desce para 15, 5 e 0 com ações negativas, como um erro que dá golo ou um cartão vermelho. A parte geral sai do histórico do jogador. Cada golo sofrido desconta o valor que o Sorare aplica a esse jogador.</p>
+<p>Golos e assistências: em cada cenário, a equipa marca um número de golos tirado dos golos esperados. Cada golo pode ser do jogador, ou assistido por ele, conforme o peso dele no ataque nos últimos 10 jogos. Esse peso mistura os golos e assistências reais com os remates à baliza, as grandes oportunidades e os passes para remate. Assim, um jogador que remata muito mas teve azar não é penalizado.</p>
+<p>Golos esperados: vêm das odds de baliza a zeros de cada equipa, que o próprio Sorare mostra. Jogadores do mesmo jogo partilham o mesmo resultado simulado, por isso juntar vários jogadores de uma equipa favorita aumenta a probabilidade de jogos excecionais em conjunto.</p>
+<p>A média de cada jogador fica ancorada na previsão do Sorare quando ela existe, mais uma correção por posição. O modelo decide a forma da distribuição: quão provável é um jogo de 80 ou 90 pontos.</p>
+<p>Afinação com jogos reais: a versão 5 foi testada com 1361 jogos já disputados, comparando o que o modelo previa com o que aconteceu. A previsão do Sorare fica, em média, uns 5 pontos abaixo do resultado real dos titulares, por isso o otimizador soma uma correção. Na versão 5.1, essa correção é diferente por posição, porque o erro também era: 5 pontos nos guarda-redes, 6,5 nos defesas e avançados, e 8 nos médios, que eram os mais subestimados. A dispersão dos resultados é maior do que parecia, por isso foi alargada em 20 %. Os jogadores da mesma equipa estão menos ligados entre si do que o modelo antigo supunha, por isso essa ligação foi reduzida. Com estas mudanças, as previsões ficaram mais certas do que a previsão do Sorare sozinha.</p>
+<p>Memória de dados: o histórico de cada jogador fica guardado no teu browser durante 12 horas, e as odds dos jogos durante 1 hora. Assim, correr o otimizador outra vez é mais rápido. O Sorare bloqueia temporariamente quem faz muitos pedidos seguidos. Se isso acontecer, aparece um aviso no painel. Espera uns 10 minutos e volta a correr.</p>
+<p>Suplentes: para cada jogador, o otimizador mede quantas vezes entrou quando não foi titular e quantos pontos fez nesses jogos.</p>
+<p>O bónus de capitão, de 50 %, soma-se ao bónus da carta.</p>
+<p>O otimizador só lê dados: as tuas cartas através da própria página do Sorare, e o histórico de pontuações através dos dados públicos do Sorare. Não envia nada para fora do Sorare e não mexe na tua conta.</p>
+<p>Se o Sorare mudar o site, o otimizador pode deixar de funcionar. Nesse caso, aparece uma mensagem a dizer que não encontrou o compositor ou os dados.</p>
+</section>
+</main>
+<script>
+{
+const b = document.getElementById('copiar'), t = document.getElementById('codigo'), e = document.getElementById('estado');
+b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(t.value); e.textContent = 'Código copiado. Segue o passo 2.'; }
+  catch (err) { t.focus(); t.select(); e.textContent = 'Não consegui copiar automaticamente. O código está selecionado na caixa de texto: copia com Command C.'; }
+});
+}
+</script>
+</body>
+</html>
