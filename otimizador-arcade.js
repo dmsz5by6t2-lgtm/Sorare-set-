@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.5
+/* Otimizador Arcade Sorare - v5.6
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -94,7 +94,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.5';
+  var VERSAO = '5.6';
   function painel() {
     // o estilo e sempre recarregado, para nunca ficar o de uma versao anterior
     var st = document.getElementById('sao-estilo');
@@ -230,7 +230,7 @@
         });
         c.appendChild(ul);
         var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
-        c.appendChild(no('p', '', 'Resultado conhecido depois do jogo de ' + hora(ultimo) + '.'));
+        c.appendChild(no('p', '', 'Resultado conhecido, e cartas livres outra vez, depois do jogo de ' + hora(ultimo) + '.'));
       } else if (tipo === 'linha') {
         c.appendChild(no('p', 'sao-linha', v));
       } else if (tipo === 'registo') {
@@ -689,8 +689,8 @@
     blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
     blocos.push(['equipa', rr]);
   }
-  blocos.push(['h2', 'Plano de 4 vidas ao mesmo tempo']);
-  blocos.push(['p', 'Cada vida é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
+  blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
+  blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
   plano.forEach(function (e, n) {
     if (n === 0) return;
     blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);

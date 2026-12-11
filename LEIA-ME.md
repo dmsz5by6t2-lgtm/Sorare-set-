@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.5)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.6)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -61,6 +61,11 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Testado e não aplicado: inclin afinado para cada posição (DEF -0,1, MED e AV -0,3) era pior nas equipas da validação (0,1816); escDisp 1,1 melhorava o período todo mas piorava a validação (0,1778); 1,2 piorava mais.
 - Verificado: não há ligação entre jogadores de jogos diferentes na mesma janela (correlação -0,003); adversários no mesmo jogo têm -0,116, que o modelo já reproduz pelos golos partilhados. Titulares que saem antes dos 45 minutos são só 1,2 %.
 - Sobra: as equipas variam cerca de 12 a 19 % mais do que o modelo diz (desvio dos erros padronizados 1,12 no total, 1,19 na validação). As probabilidades muito altas (acima de 90 %) e muito baixas devem ser lidas com alguma margem.
+
+## Regra das cartas no Arcade e versão 5.6
+- Uma carta fica presa até a vida onde está terminar. Depois fica livre outra vez, para outra vida ou para um nível superior.
+- O otimizador só lê cartas livres (includeUsed: false no pedido das cartas elegíveis).
+- Versão 5.6: em cada equipa diz quando as cartas ficam livres outra vez; a secção do plano chama-se Opcional: várias vidas ao mesmo tempo e explica que só nesse caso as cartas não se repetem.
 
 ## Versão 5.5 (painel)
 - O topo do painel mostra a versão (Otimizador Arcade 5.5), para confirmar que o marcador no Chrome é o mais recente.
