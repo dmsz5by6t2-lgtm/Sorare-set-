@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.4
+/* Otimizador Arcade Sorare - v5.5
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -94,7 +94,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.4';
+  var VERSAO = '5.5';
   function painel() {
     // o estilo e sempre recarregado, para nunca ficar o de uma versao anterior
     var st = document.getElementById('sao-estilo');
@@ -114,7 +114,7 @@
     marca.className = 'sao-marca';
     marca.appendChild(document.createTextNode('Otimizador '));
     var m2 = document.createElement('span');
-    m2.textContent = 'Arcade';
+    m2.textContent = 'Arcade ' + VERSAO;
     marca.appendChild(m2);
     var fechar = document.createElement('button');
     fechar.type = 'button';
@@ -179,6 +179,27 @@
     li.appendChild(dl);
     return li;
   }
+  // probabilidade de passar o alvo com cada uma das 5 cartas como capitao
+  function opcoesCapitao(eq) {
+    return eq.map(function (cc, t) {
+      var ok = 0;
+      for (var k = 0; k < SIMS; k++) {
+        var tot = 0;
+        for (var u = 0; u < 5; u++) tot += eq[u].base[k] * (eq[u].bonus + (u === t ? 0.5 : 0));
+        if (tot >= alvo) ok++;
+      }
+      return { t: t, p: ok / SIMS };
+    }).sort(function (a, b) { return b.p - a.p; });
+  }
+  function textoCapitao(eq, cap) {
+    var opc = opcoesCapitao(eq);
+    var capC = eq[cap], seg = opc.filter(function (o) { return o.t !== cap; })[0];
+    var pCap = opc.filter(function (o) { return o.t === cap; })[0].p;
+    var bCap = Math.round((capC.bonus - 1) * 100);
+    return 'Capitão sugerido: ' + capC.nome + (bCap ? ', com bónus de ' + bCap + ' %' : ', sem bónus') +
+      '. Como capitão conta ' + String(Math.round((capC.bonus + 0.5) * 100) / 100).replace('.', ',') + ' vezes os seus pontos. Probabilidade de passar: ' + pct(pCap) + '.' +
+      (seg ? ' Segunda melhor opção de capitão: ' + eq[seg.t].nome + ', com ' + pct(seg.p) + '.' : '');
+  }
   function render(blocos) {
     painel();
     var c = document.getElementById('sao-corpo');
@@ -199,35 +220,15 @@
         txt.appendChild(no('p', '', 'Melhor equipa, ' + v.quando + ': ' + pct(v.p) + ' de probabilidade de passar. Pontuação média esperada: ' + v.media + '.'));
         r.appendChild(grande);
         r.appendChild(txt);
-        var vidas = no('div', 'sao-vidas');
-        var v1 = no('div'); v1.appendChild(no('b', '', pct(v.pelo1))); v1.appendChild(no('span', '', 'Com as ' + v.nPlano + ' vidas submetidas já, sem repetir cartas.'));
-        var v2 = no('div'); v2.appendChild(no('b', '', pct(v.pSeq))); v2.appendChild(no('span', '', 'Uma vida de cada vez, sempre com a melhor equipa (estimativa).'));
-        vidas.appendChild(v1); vidas.appendChild(v2);
-        r.appendChild(vidas);
-        r.appendChild(no('p', 'sao-conselho', v.conselho));
+        r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
         c.appendChild(r);
       } else if (tipo === 'equipa') {
+        c.appendChild(no('h3', '', textoCapitao(v.eq, v.cap)));
         var ul = no('ul', 'sao-cartas');
         v.eq.forEach(function (cc, t) {
           ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
         });
         c.appendChild(ul);
-        // capitao: probabilidade de passar com cada uma das 5 escolhas
-        var opc = v.eq.map(function (cc, t) {
-          var ok = 0;
-          for (var k = 0; k < SIMS; k++) {
-            var tot = 0;
-            for (var u = 0; u < 5; u++) tot += v.eq[u].base[k] * (v.eq[u].bonus + (u === t ? 0.5 : 0));
-            if (tot >= alvo) ok++;
-          }
-          return { t: t, p: ok / SIMS };
-        }).sort(function (a, b) { return b.p - a.p; });
-        var capC = v.eq[v.cap], seg = opc.filter(function (o) { return o.t !== v.cap; })[0];
-        var pCap = opc.filter(function (o) { return o.t === v.cap; })[0].p;
-        var bCap = Math.round((capC.bonus - 1) * 100);
-        c.appendChild(no('p', 'sao-linha', 'Capitão sugerido: ' + capC.nome + (bCap ? ', com bónus de ' + bCap + ' %' : ', sem bónus') +
-          '. Como capitão conta ' + String(Math.round((capC.bonus + 0.5) * 100) / 100).replace('.', ',') + ' vezes os seus pontos. Probabilidade de passar: ' + pct(pCap) + '.' +
-          (seg ? ' Segunda melhor opção de capitão: ' + v.eq[seg.t].nome + ', com ' + pct(seg.p) + '.' : '')));
         var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
         c.appendChild(no('p', '', 'Resultado conhecido depois do jogo de ' + hora(ultimo) + '.'));
       } else if (tipo === 'linha') {
@@ -667,7 +668,7 @@
     ? 'Conselho: submete as vidas todas já. Ganhas tempo e perdes pouca probabilidade.'
     : 'Conselho: joga uma vida de cada vez. As vidas 2 a 4 do plano são mais fracas, porque não podem repetir as melhores cartas. Volta a correr o otimizador antes de cada vida.';
   blocos.push(['resumo', {
-    alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(),
+    alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
     pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho
   }]);
   if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos. Usei o que estava guardado e o resto com menos informação. Espera uns 10 minutos antes de voltar a correr o otimizador.']);
