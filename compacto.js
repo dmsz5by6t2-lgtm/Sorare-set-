@@ -74,7 +74,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.6';
+var VERSAO = '5.7';
 function painel() {
 var st = document.getElementById('sao-estilo');
 if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
@@ -538,7 +538,11 @@ limiar = cand[399].pAprox;
 }); }); }); }); });
 cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
 cand = cand.slice(0, 400);
-var melhor = null;
+var melhor = null, semAdv = null;
+function temAdversarios(eq) {
+for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) if (eq[a].g.id === eq[b].g.id && eq[a].g.eq !== eq[b].g.eq) return [eq[a], eq[b]];
+return null;
+}
 cand.forEach(function (l) {
 var ok = 0, novo = 0, soma = 0;
 for (var k = 0; k < SIMS; k++) {
@@ -549,6 +553,7 @@ if (tot >= alvo) { ok++; if (!cobertos || !cobertos[k]) novo++; }
 }
 l.p = ok / SIMS; l.media = soma / SIMS; l.ganho = novo / SIMS;
 if (!melhor || l.ganho > melhor.ganho) melhor = l;
+if (!temAdversarios(l.eq) && (!semAdv || l.ganho > semAdv.ganho)) semAdv = l;
 });
 if (melhor) {
 for (var cp = 0; cp < 5; cp++) {
@@ -562,6 +567,8 @@ if (tot2 >= alvo) { ok2++; if (!cobertos || !cobertos[k2]) novo2++; }
 }
 if (novo2 / SIMS > melhor.ganho) melhor = { eq: melhor.eq, cap: cp, p: ok2 / SIMS, media: soma2 / SIMS, ganho: novo2 / SIMS };
 }
+var par = temAdversarios(melhor.eq);
+if (par) melhor.adv = { a: par[0].nome, b: par[1].nome, alt: semAdv && semAdv !== melhor ? semAdv : null };
 melhor.passa = new Uint8Array(SIMS);
 for (var k = 0; k < SIMS; k++) {
 var tot = 0;
@@ -627,6 +634,10 @@ continue;
 jaMostradas[ch] = hh + 1;
 blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
 blocos.push(['equipa', rr]);
+if (rr.adv) {
+blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o outro. Quando um ganha pontos, o outro tende a perder, e isso reduz um pouco a variação da equipa. A simulação já conta com isso, e esta continua a ser a equipa com mais probabilidade de passar.' +
+(rr.adv.alt ? ' A melhor equipa sem adversários passa em ' + pct(rr.adv.alt.p) + ', contra ' + pct(rr.p) + ': ' + rr.adv.alt.eq.map(function (c) { return c.nome; }).join(', ') + '; capitão ' + rr.adv.alt.eq[rr.adv.alt.cap].nome + '.' : '')]);
+}
 }
 blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
 blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);

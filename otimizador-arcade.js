@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.6
+/* Otimizador Arcade Sorare - v5.7
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -94,7 +94,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.6';
+  var VERSAO = '5.7';
   function painel() {
     // o estilo e sempre recarregado, para nunca ficar o de uma versao anterior
     var st = document.getElementById('sao-estilo');
@@ -590,7 +590,12 @@
     }); }); }); }); });
     cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
     cand = cand.slice(0, 400);
-    var melhor = null;
+    var melhor = null, semAdv = null;
+    // adversarios: duas cartas do mesmo jogo em equipas diferentes
+    function temAdversarios(eq) {
+      for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) if (eq[a].g.id === eq[b].g.id && eq[a].g.eq !== eq[b].g.eq) return [eq[a], eq[b]];
+      return null;
+    }
     cand.forEach(function (l) {
       var ok = 0, novo = 0, soma = 0;
       for (var k = 0; k < SIMS; k++) {
@@ -601,6 +606,7 @@
       }
       l.p = ok / SIMS; l.media = soma / SIMS; l.ganho = novo / SIMS;
       if (!melhor || l.ganho > melhor.ganho) melhor = l;
+      if (!temAdversarios(l.eq) && (!semAdv || l.ganho > semAdv.ganho)) semAdv = l;
     });
     if (melhor) {
       // confirma o capitao com a simulacao completa: testa as 5 cartas e fica com a que da mais
@@ -615,6 +621,8 @@
         }
         if (novo2 / SIMS > melhor.ganho) melhor = { eq: melhor.eq, cap: cp, p: ok2 / SIMS, media: soma2 / SIMS, ganho: novo2 / SIMS };
       }
+      var par = temAdversarios(melhor.eq);
+      if (par) melhor.adv = { a: par[0].nome, b: par[1].nome, alt: semAdv && semAdv !== melhor ? semAdv : null };
       melhor.passa = new Uint8Array(SIMS);
       for (var k = 0; k < SIMS; k++) {
         var tot = 0;
@@ -688,6 +696,10 @@
     jaMostradas[ch] = hh + 1;
     blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
     blocos.push(['equipa', rr]);
+    if (rr.adv) {
+      blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o outro. Quando um ganha pontos, o outro tende a perder, e isso reduz um pouco a variação da equipa. A simulação já conta com isso, e esta continua a ser a equipa com mais probabilidade de passar.' +
+        (rr.adv.alt ? ' A melhor equipa sem adversários passa em ' + pct(rr.adv.alt.p) + ', contra ' + pct(rr.p) + ': ' + rr.adv.alt.eq.map(function (c) { return c.nome; }).join(', ') + '; capitão ' + rr.adv.alt.eq[rr.adv.alt.cap].nome + '.' : '')]);
+    }
   }
   blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
   blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);

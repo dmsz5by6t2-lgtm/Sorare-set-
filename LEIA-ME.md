@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.6)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.7)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -61,6 +61,12 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Testado e não aplicado: inclin afinado para cada posição (DEF -0,1, MED e AV -0,3) era pior nas equipas da validação (0,1816); escDisp 1,1 melhorava o período todo mas piorava a validação (0,1778); 1,2 piorava mais.
 - Verificado: não há ligação entre jogadores de jogos diferentes na mesma janela (correlação -0,003); adversários no mesmo jogo têm -0,116, que o modelo já reproduz pelos golos partilhados. Titulares que saem antes dos 45 minutos são só 1,2 %.
 - Sobra: as equipas variam cerca de 12 a 19 % mais do que o modelo diz (desvio dos erros padronizados 1,12 no total, 1,19 na validação). As probabilidades muito altas (acima de 90 %) e muito baixas devem ser lidas com alguma margem.
+
+## Adversários na mesma equipa e versão 5.7
+- O otimizador não proíbe adversários (cartas do mesmo jogo, equipas diferentes). A simulação conta com a ligação negativa pelos golos partilhados.
+- Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acerta no caso GR e subestima nos jogadores de campo (melhoria possível).
+- Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
+- No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
 
 ## Regra das cartas no Arcade e versão 5.6
 - Uma carta fica presa até a vida onde está terminar. Depois fica livre outra vez, para outra vida ou para um nível superior.
