@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.3)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.4)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -61,6 +61,13 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Testado e não aplicado: inclin afinado para cada posição (DEF -0,1, MED e AV -0,3) era pior nas equipas da validação (0,1816); escDisp 1,1 melhorava o período todo mas piorava a validação (0,1778); 1,2 piorava mais.
 - Verificado: não há ligação entre jogadores de jogos diferentes na mesma janela (correlação -0,003); adversários no mesmo jogo têm -0,116, que o modelo já reproduz pelos golos partilhados. Titulares que saem antes dos 45 minutos são só 1,2 %.
 - Sobra: as equipas variam cerca de 12 a 19 % mais do que o modelo diz (desvio dos erros padronizados 1,12 no total, 1,19 na validação). As probabilidades muito altas (acima de 90 %) e muito baixas devem ser lidas com alguma margem.
+
+## Versão 5.4 (painel)
+- Modelo igual à 5.3. Só muda o painel e a confirmação do capitão.
+- Cada carta mostra: Bónus (linha própria, lida pelo VoiceOver); Se titular (média se jogar de início, sem bónus; antes chamava-se Prevista); Na equipa (contributo médio para a equipa, com risco de não ser titular, bónus e, no capitão, mais 50 %; a soma das 5 dá a pontuação média esperada).
+- Por baixo de cada equipa: capitão sugerido, bónus, quantas vezes conta os pontos, probabilidade de passar, e a segunda melhor opção de capitão com a sua probabilidade.
+- O capitão é agora confirmado com a simulação completa das 5 escolhas (antes a pré-seleção aproximada podia deixar escapar um capitão ligeiramente melhor).
+- Testado com cartas simuladas num Chrome sem interface. Não testado ainda num nível real do Arcade.
 
 ## Taças europeias, casa e fora, forma recente (11/12/2026, teste/extras.js): não aplicados
 - Real menos previsto pela 5.3: taças europeias +1,6 (n 2115), ligas +0,4 (n 8499); casa +2,0 (n 5351), fora -0,7 (n 5263); forma recente acima de +5 ou abaixo de -5: +0,4 nos dois casos (a forma não acrescenta nada à previsão do Sorare).
