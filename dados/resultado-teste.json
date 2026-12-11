@@ -1,5 +1,5 @@
 {
- "data": "2026-12-11T19:06:53.673Z",
+ "data": "2026-12-11T19:39:51.648Z",
  "titularidades": 10614,
  "treino": 6899,
  "validacao": 3715,
@@ -153,11 +153,16 @@
     "Forward": 2
    },
    "escDisp": 1,
-   "pesoReal": 0.2,
-   "kPasse": 0.08,
+   "pesoReal": 0.35,
+   "kPasse": 0.12,
    "golosComuns": 0.7,
    "wProj": 1,
-   "inclin": -0.2,
+   "inclin": {
+    "Goalkeeper": -0.6,
+    "Defender": -0.1,
+    "Midfielder": -0.3,
+    "Forward": -0.3
+   },
    "kSot": 0.3,
    "kBcm": 0.35,
    "kBcc": 0.2,
@@ -168,93 +173,93 @@
   },
   "treino": {
    "n": 6899,
-   "crps": 10.180461857531965,
-   "vies": -0.5063724975191607,
+   "crps": 10.183674078903001,
+   "vies": -0.41946931161587375,
    "brier": {
-    "50": 0.2362093477315554,
-    "60": 0.20383886128424403,
-    "70": 0.13300417074938595,
-    "80": 0.07221200710247798
+    "50": 0.23730995231193147,
+    "60": 0.2039584057109726,
+    "70": 0.13315635657341773,
+    "80": 0.0721583470068122
    },
-   "cob80": 0.7946079141904624,
+   "cob80": 0.7956225539933324,
    "pit": [
     8,
-    10,
-    12,
+    11,
+    13,
     12,
     11,
     9,
     7,
     8,
-    10,
+    9,
     12
    ],
    "pos": {
     "Forward": {
      "n": 1430,
-     "v": -0.34459039986720663,
-     "c": 10.06331464459277
+     "v": -0.08086030966932722,
+     "c": 10.092907567888322
     },
     "Midfielder": {
      "n": 2281,
-     "v": -0.303973911114108,
-     "c": 9.305766862610863
+     "v": -0.0894381340953343,
+     "c": 9.30618013843408
     },
     "Defender": {
      "n": 2555,
-     "v": -0.657644449518882,
-     "c": 10.787036591053837
+     "v": -0.7403233044936209,
+     "c": 10.796146821560281
     },
     "Goalkeeper": {
      "n": 633,
-     "v": -0.9906058906833556,
-     "c": 11.148710441686015
+     "v": -1.0786004915610403,
+     "c": 11.078606040152922
     }
    }
   },
   "validacao": {
    "n": 3715,
-   "crps": 10.289021471412141,
-   "vies": -0.969758323222295,
+   "crps": 10.303967585141255,
+   "vies": -0.9300151823027861,
    "brier": {
-    "50": 0.24050761965006723,
-    "60": 0.20933813135935478,
-    "70": 0.13681021965006707,
-    "80": 0.07848674051144063
+    "50": 0.2410607170928672,
+    "60": 0.20987320403768564,
+    "70": 0.13681702261103623,
+    "80": 0.07848804656796789
    },
-   "cob80": 0.7932705248990579,
+   "cob80": 0.7927321668909825,
    "pit": [
     8,
-    10,
+    11,
     12,
     12,
-    10,
-    9,
+    11,
     8,
-    9,
+    8,
+    8,
     9,
     13
    ],
    "pos": {
     "Goalkeeper": {
      "n": 340,
-     "v": -1.0796589982778648,
-     "c": 10.900043226260026
+     "v": -1.2482346416287071,
+     "c": 10.832874939985658
     },
     "Forward": {
      "n": 783,
-     "v": -1.7335168389246136,
-     "c": 10.240022942390558
+     "v": -1.4802266322129651,
+     "c": 10.28376273817297
     },
     "Midfielder": {
      "n": 1220,
-     "v": -0.8223008842337952,
-     "c": 9.35601230038977
+     "v": -0.6960728539301516,
+     "c": 9.373352411959708
     },
     "Defender": {
      "n": 1372,
-     "v": -0.6377677461466119,
-     "c": 10.995209255831124
+     "v": -0.7451751379617771,
+     "c": 11.011943099580545
     }
    }
   },
@@ -306,19 +311,19 @@
   },
   "altoAfinado": {
    "n": 1575,
-   "crps": 10.766216767911681,
-   "vies": -0.4891688491865848,
+   "crps": 10.771660632285036,
+   "vies": -0.6617122782551523,
    "brier": {
-    "50": 0.24654446158730126,
-    "60": 0.23443261968253998,
-    "70": 0.16840398857142827,
-    "80": 0.10543419682539713
+    "50": 0.24604421460317427,
+    "60": 0.23447502158730163,
+    "70": 0.16832621269841253,
+    "80": 0.10560578031746062
    },
-   "cob80": 0.7892063492063492,
+   "cob80": 0.7898412698412698,
    "pit": [
     9,
     11,
-    12,
+    11,
     11,
     9,
     9,
@@ -330,34 +335,34 @@
    "pos": {
     "Goalkeeper": {
      "n": 182,
-     "v": 1.1857300666546298,
-     "c": 10.652734694061007
+     "v": -0.34950073522524366,
+     "c": 10.604622301275741
     },
     "Forward": {
      "n": 296,
-     "v": -1.501967501948723,
-     "c": 10.301120186043875
+     "v": -1.8071118848400007,
+     "c": 10.299333373964341
     },
     "Midfielder": {
      "n": 484,
-     "v": -1.1135568627110233,
-     "c": 10.429954830588231
+     "v": -1.44318220818515,
+     "c": 10.420966435912709
     },
     "Defender": {
      "n": 613,
-     "v": -0.004404416755394425,
-     "c": 11.289990182819073
+     "v": 0.41568940005445937,
+     "c": 11.326221538893272
     }
    }
   }
  },
  "correlacao": {
-  "real": 0.12402729472193623,
+  "real": 0.1260663798797984,
   "pares": 52425,
-  "modelo": 0.0855136293208597,
+  "modelo": 0.08600942790125075,
   "alternativas": {
-   "1": 0.17559572736245366,
-   "0.4": 0.0291911561391916
+   "1": 0.1802548926492798,
+   "0.4": 0.03015125303561659
   }
  },
  "texto": [
@@ -376,21 +381,22 @@
   "  soma.Defender: 6.5 para 1 (CRPS de treino 10,607 para 10,469)",
   "  soma.Midfielder: 8 para 2 (CRPS de treino 10,469 para 10,303)",
   "  soma.Forward: 6.5 para 2 (CRPS de treino 10,303 para 10,252)",
-  "  inclin: 0 para -0.2 (CRPS de treino 10,252 para 10,233)",
-  "  escDisp: 1.2 para 1 (CRPS de treino 10,233 para 10,187)",
-  "  soma.Goalkeeper: -3 para -2 (CRPS de treino 10,187 para 10,185)",
-  "  pesoReal: 0.35 para 0.2 (CRPS de treino 10,185 para 10,183)",
-  "  kPasse: 0.12 para 0.08 (CRPS de treino 10,183 para 10,180)",
-  "Afinado, treino: CRPS 10,180, viés -0,5, Brier a 60, 70 e 80 pontos: 0,2038, 0,1330, 0,0722, cobertura 10-90: 79 %.",
-  "Afinado, validação: CRPS 10,289, viés -1,0, Brier a 60, 70 e 80 pontos: 0,2093, 0,1368, 0,0785, cobertura 10-90: 79 %.",
-  "Viés por posição do afinado na validação: GR -1,1 (n 340); DEF -0,6 (n 1372); MED -0,8 (n 1220); AV -1,7 (n 783).",
+  "  inclin.Goalkeeper: 0 para -0.6 (CRPS de treino 10,252 para 10,245)",
+  "  inclin.Defender: 0 para -0.1 (CRPS de treino 10,245 para 10,242)",
+  "  inclin.Midfielder: 0 para -0.3 (CRPS de treino 10,242 para 10,234)",
+  "  inclin.Forward: 0 para -0.3 (CRPS de treino 10,234 para 10,231)",
+  "  escDisp: 1.2 para 1 (CRPS de treino 10,231 para 10,187)",
+  "  soma.Goalkeeper: -3 para -2 (CRPS de treino 10,187 para 10,184)",
+  "Afinado, treino: CRPS 10,184, viés -0,4, Brier a 60, 70 e 80 pontos: 0,2040, 0,1332, 0,0722, cobertura 10-90: 80 %.",
+  "Afinado, validação: CRPS 10,304, viés -0,9, Brier a 60, 70 e 80 pontos: 0,2099, 0,1368, 0,0785, cobertura 10-90: 79 %.",
+  "Viés por posição do afinado na validação: GR -1,2 (n 340); DEF -0,7 (n 1372); MED -0,7 (n 1220); AV -1,5 (n 783).",
   "Só previsão de 50 ou mais, validação (1575 titularidades). 5.1: CRPS 11,364, viés 5,5, Brier a 60, 70 e 80 pontos: 0,2537, 0,1803, 0,1092, cobertura 10-90: 80 %.",
-  "Só previsão de 50 ou mais, validação. Afinado: CRPS 10,766, viés -0,5, Brier a 60, 70 e 80 pontos: 0,2344, 0,1684, 0,1054, cobertura 10-90: 79 %.",
-  "Viés por posição do afinado, previsão de 50 ou mais: GR 1,2 (n 182); DEF -0,0 (n 613); MED -1,1 (n 484); AV -1,5 (n 296).",
-  "Diferença na validação (5.1 menos afinado): 0,415 de CRPS. O afinado é melhor.",
+  "Só previsão de 50 ou mais, validação. Afinado: CRPS 10,772, viés -0,7, Brier a 60, 70 e 80 pontos: 0,2345, 0,1683, 0,1056, cobertura 10-90: 79 %.",
+  "Viés por posição do afinado, previsão de 50 ou mais: GR -0,3 (n 182); DEF 0,4 (n 613); MED -1,4 (n 484); AV -1,8 (n 296).",
+  "Diferença na validação (5.1 menos afinado): 0,400 de CRPS. O afinado é melhor.",
   "",
-  "Correlação real entre colegas do mesmo jogo (resíduos): 0,124 em 52425 pares. Modelo com golosComuns 0.7: 0,086.",
-  "Modelo com golosComuns 0.4: 0,029.",
-  "Modelo com golosComuns 1: 0,176."
+  "Correlação real entre colegas do mesmo jogo (resíduos): 0,126 em 52425 pares. Modelo com golosComuns 0.7: 0,086.",
+  "Modelo com golosComuns 0.4: 0,030.",
+  "Modelo com golosComuns 1: 0,180."
  ]
 }

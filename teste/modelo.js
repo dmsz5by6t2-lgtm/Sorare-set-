@@ -24,6 +24,11 @@ const PARAM_V52 = Object.assign({}, PARAM_V51, {
   soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: -0.2, escDisp: 1.0, golosComuns: 0.85,
 });
 
+// Parametros da versao 5.3: desconto por posicao nas previsoes altas (guarda-redes -0,6), confirmado no teste de equipas.
+const PARAM_V53 = Object.assign({}, PARAM_V52, {
+  inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 },
+});
+
 let semente = 1;
 function semear(s) { semente = s; }
 function rnd() { semente |= 0; semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -100,7 +105,8 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   // media do titular: previsao do Sorare (opcionalmente misturada com a media do historico) + correcao por posicao
   const proj = alvo.proj;
   const base2 = th.wProj * proj + (1 - th.wProj) * pr.mTit;
-  const alvoMedia = base2 + th.soma[alvo.pos] + th.inclin * (proj - 50);
+  const inc = typeof th.inclin === 'object' ? th.inclin[alvo.pos] : th.inclin;
+  const alvoMedia = base2 + th.soma[alvo.pos] + inc * (proj - 50);
   const aj = alvoMedia - piloto;
   const arr = new Float64Array(sims);
   for (let k = 0; k < sims; k++) arr[k] = um(aj, k);
@@ -108,4 +114,4 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   return arr;
 }
 
-module.exports = { PRIOR, PARAM_V51, PARAM_V52, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };
+module.exports = { PRIOR, PARAM_V51, PARAM_V52, PARAM_V53, semear, rnd, normal, poisson, media, desvio, clip, lambdaSofridos, preparar, preverTitular };

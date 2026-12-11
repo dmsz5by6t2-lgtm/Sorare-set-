@@ -117,8 +117,13 @@ function fmtPos(r) {
 
 // ---------- 3. afinacao: um parametro de cada vez, duas passagens, so no treino ----------
 function copia(th) { return JSON.parse(JSON.stringify(th)); }
-function definir(th, nome, v) { const t = copia(th); if (nome.startsWith('soma.')) t.soma[nome.slice(5)] = v; else t[nome] = v; return t; }
-function ler(th, nome) { return nome.startsWith('soma.') ? th.soma[nome.slice(5)] : th[nome]; }
+function definir(th, nome, v) {
+  const t = copia(th);
+  const [a, b] = nome.split('.');
+  if (b) { if (typeof t[a] !== 'object') { const x = t[a]; t[a] = { Goalkeeper: x, Defender: x, Midfielder: x, Forward: x }; } t[a][b] = v; } else t[nome] = v;
+  return t;
+}
+function ler(th, nome) { const [a, b] = nome.split('.'); return b ? (typeof th[a] === 'object' ? th[a][b] : th[a]) : th[nome]; }
 function afinar(treino, th0, grelha, log) {
   let th = copia(th0), atual = avaliar(treino, th);
   for (let passagem = 0; passagem < 2; passagem++) {
@@ -189,7 +194,10 @@ function principal() {
     'soma.Defender': [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 6.5, 8],
     'soma.Midfielder': [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8],
     'soma.Forward': [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 6.5, 8],
-    inclin: [-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1],
+    'inclin.Goalkeeper': [-1, -0.8, -0.7, -0.6, -0.5, -0.4, -0.3, -0.2, 0],
+    'inclin.Defender': [-0.4, -0.3, -0.2, -0.1, 0, 0.1],
+    'inclin.Midfielder': [-0.4, -0.3, -0.2, -0.1, 0, 0.1],
+    'inclin.Forward': [-0.4, -0.3, -0.2, -0.1, 0, 0.1],
     wProj: [0.7, 0.8, 0.9, 1],
     escDisp: [0.8, 0.9, 1, 1.1, 1.2, 1.3],
     piso: [0.3, 0.5, 0.7],

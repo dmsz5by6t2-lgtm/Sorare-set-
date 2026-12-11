@@ -1,0 +1,175 @@
+{
+ "data": "2026-12-11T19:41:00.962Z",
+ "Versão 5.1": {
+  "todas": {
+   "equipas": 425,
+   "vies": 40.10984040810208,
+   "brier": 0.2142870472058821,
+   "sdz": 1.0715705353724312,
+   "pit": [
+    31,
+    15,
+    13,
+    11,
+    8,
+    8,
+    6,
+    4,
+    2,
+    2
+   ]
+  },
+  "validacao": {
+   "equipas": 125,
+   "vies": 45.367845249625255,
+   "brier": 0.2397470564999999,
+   "sdz": 1.2533519220587872,
+   "pit": [
+    30,
+    18,
+    17,
+    8,
+    6,
+    8,
+    5,
+    2,
+    4,
+    3
+   ]
+  }
+ },
+ "Versão 5.2": {
+  "todas": {
+   "equipas": 425,
+   "vies": 2.1415156681903054,
+   "brier": 0.17192365073529425,
+   "sdz": 1.1069361648277538,
+   "pit": [
+    16,
+    8,
+    9,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    10
+   ]
+  },
+  "validacao": {
+   "equipas": 125,
+   "vies": 8.239271439461541,
+   "brier": 0.18741221687500004,
+   "sdz": 1.2410956803090503,
+   "pit": [
+    20,
+    6,
+    8,
+    8,
+    10,
+    12,
+    8,
+    7,
+    12,
+    10
+   ]
+  }
+ },
+ "Versão 5.3": {
+  "todas": {
+   "equipas": 425,
+   "vies": -2.8506202858539735,
+   "brier": 0.16918176290441206,
+   "sdz": 1.1213822484229568,
+   "pit": [
+    13,
+    8,
+    10,
+    7,
+    8,
+    10,
+    7,
+    12,
+    12,
+    13
+   ]
+  },
+  "validacao": {
+   "equipas": 125,
+   "vies": 4.6441184391745285,
+   "brier": 0.17629143537500003,
+   "sdz": 1.186753059783374,
+   "pit": [
+    17,
+    7,
+    10,
+    6,
+    10,
+    11,
+    9,
+    10,
+    8,
+    11
+   ]
+  }
+ },
+ "texto": [
+  "",
+  "Versão 5.1, todo o período: 425 equipas. Pontuação prevista menos real: 40,1. Brier: 0,2143. Desvio dos erros padronizados: 1,07 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 31, 15, 13, 11, 8, 8, 6, 4, 2, 2.",
+  "  Previsto entre 15 e 30 %: 126 casos, previsto 25 %, passou de facto 6 %.",
+  "  Previsto entre 30 e 50 %: 260 casos, previsto 40 %, passou de facto 14 %.",
+  "  Previsto entre 50 e 70 %: 287 casos, previsto 61 %, passou de facto 34 %.",
+  "  Previsto entre 70 e 85 %: 250 casos, previsto 78 %, passou de facto 52 %.",
+  "  Previsto entre 85 e 95 %: 336 casos, previsto 90 %, passou de facto 71 %.",
+  "  Previsto entre 95 e 100 %: 440 casos, previsto 98 %, passou de facto 85 %.",
+  "Versão 5.1, só validação (depois de 2026-11-21): 125 equipas. Pontuação prevista menos real: 45,4. Brier: 0,2397. Desvio dos erros padronizados: 1,25 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 30, 18, 17, 8, 6, 8, 5, 2, 4, 3.",
+  "  Previsto entre 15 e 30 %: 29 casos, previsto 26 %, passou de facto 10 %.",
+  "  Previsto entre 30 e 50 %: 77 casos, previsto 39 %, passou de facto 13 %.",
+  "  Previsto entre 50 e 70 %: 90 casos, previsto 61 %, passou de facto 32 %.",
+  "  Previsto entre 70 e 85 %: 71 casos, previsto 79 %, passou de facto 52 %.",
+  "  Previsto entre 85 e 95 %: 93 casos, previsto 90 %, passou de facto 71 %.",
+  "  Previsto entre 95 e 100 %: 140 casos, previsto 98 %, passou de facto 77 %.",
+  "",
+  "Versão 5.2, todo o período: 425 equipas. Pontuação prevista menos real: 2,1. Brier: 0,1719. Desvio dos erros padronizados: 1,11 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 16, 8, 9, 7, 8, 9, 10, 11, 12, 10.",
+  "  Previsto entre 0 e 5 %: 16 casos, previsto 4 %, passou de facto 6 %.",
+  "  Previsto entre 5 e 15 %: 270 casos, previsto 10 %, passou de facto 7 %.",
+  "  Previsto entre 15 e 30 %: 227 casos, previsto 23 %, passou de facto 26 %.",
+  "  Previsto entre 30 e 50 %: 271 casos, previsto 39 %, passou de facto 44 %.",
+  "  Previsto entre 50 e 70 %: 285 casos, previsto 61 %, passou de facto 58 %.",
+  "  Previsto entre 70 e 85 %: 222 casos, previsto 77 %, passou de facto 78 %.",
+  "  Previsto entre 85 e 95 %: 361 casos, previsto 90 %, passou de facto 84 %.",
+  "  Previsto entre 95 e 100 %: 48 casos, previsto 96 %, passou de facto 81 %.",
+  "Versão 5.2, só validação (depois de 2026-11-21): 125 equipas. Pontuação prevista menos real: 8,2. Brier: 0,1874. Desvio dos erros padronizados: 1,24 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 20, 6, 8, 8, 10, 12, 8, 7, 12, 10.",
+  "  Previsto entre 5 e 15 %: 74 casos, previsto 10 %, passou de facto 7 %.",
+  "  Previsto entre 15 e 30 %: 65 casos, previsto 22 %, passou de facto 22 %.",
+  "  Previsto entre 30 e 50 %: 89 casos, previsto 39 %, passou de facto 43 %.",
+  "  Previsto entre 50 e 70 %: 82 casos, previsto 62 %, passou de facto 54 %.",
+  "  Previsto entre 70 e 85 %: 60 casos, previsto 76 %, passou de facto 78 %.",
+  "  Previsto entre 85 e 95 %: 113 casos, previsto 90 %, passou de facto 80 %.",
+  "  Previsto entre 95 e 100 %: 14 casos, previsto 97 %, passou de facto 43 %.",
+  "",
+  "Versão 5.3, todo o período: 425 equipas. Pontuação prevista menos real: -2,9. Brier: 0,1692. Desvio dos erros padronizados: 1,12 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 13, 8, 10, 7, 8, 10, 7, 12, 12, 13.",
+  "  Previsto entre 0 e 5 %: 34 casos, previsto 4 %, passou de facto 3 %.",
+  "  Previsto entre 5 e 15 %: 277 casos, previsto 10 %, passou de facto 8 %.",
+  "  Previsto entre 15 e 30 %: 243 casos, previsto 23 %, passou de facto 32 %.",
+  "  Previsto entre 30 e 50 %: 263 casos, previsto 39 %, passou de facto 43 %.",
+  "  Previsto entre 50 e 70 %: 292 casos, previsto 61 %, passou de facto 61 %.",
+  "  Previsto entre 70 e 85 %: 222 casos, previsto 78 %, passou de facto 78 %.",
+  "  Previsto entre 85 e 95 %: 341 casos, previsto 90 %, passou de facto 87 %.",
+  "  Previsto entre 95 e 100 %: 28 casos, previsto 96 %, passou de facto 89 %.",
+  "Versão 5.3, só validação (depois de 2026-11-21): 125 equipas. Pontuação prevista menos real: 4,6. Brier: 0,1763. Desvio dos erros padronizados: 1,19 (1 é o ideal; acima de 1, o modelo é otimista na confiança).",
+  "  Distribuição do resultado real dentro da previsão, em décimos (o ideal é 10 % em cada): 17, 7, 10, 6, 10, 11, 9, 10, 8, 11.",
+  "  Previsto entre 5 e 15 %: 82 casos, previsto 10 %, passou de facto 10 %.",
+  "  Previsto entre 15 e 30 %: 66 casos, previsto 22 %, passou de facto 23 %.",
+  "  Previsto entre 30 e 50 %: 86 casos, previsto 38 %, passou de facto 41 %.",
+  "  Previsto entre 50 e 70 %: 84 casos, previsto 61 %, passou de facto 58 %.",
+  "  Previsto entre 70 e 85 %: 62 casos, previsto 77 %, passou de facto 73 %.",
+  "  Previsto entre 85 e 95 %: 104 casos, previsto 90 %, passou de facto 81 %."
+ ]
+}
