@@ -76,8 +76,20 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.9';
-var TIT_HIST = [0.03, 0.19, 0.27, 0.33, 0.42, 0.47, 0.58, 0.65, 0.72, 0.79, 0.90];
+var VERSAO = '5.10';
+var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
+function titHist(h) {
+var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
+h.forEach(function (x, i) {
+if (x.tit) k++;
+if (x.cv) { c++; if (x.tit) kc++; }
+if (i < 3) { if (x.tit) k3++; if (x.cv) c3++; }
+});
+var n3 = Math.min(3, n);
+var z = TIT_COEF.c0 + TIT_COEF.k * k / n + TIT_COEF.kc * (c ? kc / c : 0) + TIT_COEF.c * c / n +
+TIT_COEF.k3 * k3 / n3 + TIT_COEF.c3 * c3 / n3 + TIT_COEF.l1 * (h[0].cv ? 1 : 0);
+return 1 / (1 + Math.exp(-z));
+}
 var PESO_SORARE = 0.5;
 function painel() {
 var st = document.getElementById('sao-estilo');
@@ -155,9 +167,9 @@ linha('Bónus', b ? '+' + b + ' %' : 'sem bónus');
 linha('Se titular', String(Math.round(c.m.mu)));
 linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))));
 linha('Titular', pct(c.m.pTit));
-if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH);
+if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'convocado em ' + c.m.nConvH + ', jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH);
 if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
-li.appendChild(no('p', 'sao-aviso', 'Atenção: o Sorare dá ' + pct(c.m.pSorare) + ' de ser titular, mas foi titular em só ' + c.m.nTitH + ' dos últimos ' + c.m.nH + ' jogos. Usei ' + pct(c.m.pTit) + '.'));
+li.appendChild(no('p', 'sao-aviso', 'Atenção: o Sorare dá ' + pct(c.m.pSorare) + ' de ser titular, mas pelo histórico dos últimos ' + c.m.nH + ' jogos (titular em ' + c.m.nTitH + ', convocado em ' + c.m.nConvH + ') a probabilidade é ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
 if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
 else linha('Golo ou assist.', pct(c.m.pDec));
 if (c.m.temOdds) linha(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? 'Golos sofridos' : 'Golos da equipa', dec1(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? c.m.lAg : c.m.lFor));
@@ -364,6 +376,7 @@ var d = {}, w = {};
 (s.detailedScore || []).forEach(function (e) { d[e.stat] = e.statValue || 0; w[e.stat] = e.points; });
 return {
 pts: s.score || 0, dec: (s.decisiveScore || {}).totalScore, min: st.minsPlayed || 0, tit: st.gameStarted === 1,
+cv: st.minsPlayed !== null && st.minsPlayed !== undefined,
 g: d.goals || 0, a: d.goal_assist || 0, sot: d.ontarget_scoring_att || 0, bcm: d.big_chance_missed || 0,
 bcc: d.big_chance_created || 0, kp: d.adjusted_total_att_assist || 0,
 neg: (d.red_card || 0) + (d.error_lead_to_goal || 0) + (d.penalty_conceded || 0) + (d.own_goals || 0),
@@ -381,15 +394,16 @@ var MEM_HIST = 12 * 3600000, MEM_ODDS = 3600000;
 function lerMem(chave, validade) {
 try { var v = JSON.parse(localStorage.getItem(chave) || 'null'); return v && Date.now() - v.t < validade ? v.d : null; } catch (e) { return null; }
 }
+try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sao-hist:') === 0) localStorage.removeItem(k); }); } catch (e) {  }
 function gravarMem(chave, dados) { try { localStorage.setItem(chave, JSON.stringify({ t: Date.now(), d: dados })); } catch (e) {  } }
 var bloqueado = false, daMemoria = 0;
 var pedidos = [];
-var porPedir = slugs.filter(function (s) { var m = lerMem('sao-hist:' + s, MEM_HIST); if (m) { hist[s] = m; daMemoria++; return false; } return true; });
+var porPedir = slugs.filter(function (s) { var m = lerMem('sao-hist2:' + s, MEM_HIST); if (m) { hist[s] = m; daMemoria++; return false; } return true; });
 pedidos.push(lotes(porPedir, 4, function (s) {
 if (bloqueado) return Promise.resolve();
 return api('{ players(slugs:' + JSON.stringify([s]) + ') { slug ... on Player { so5Scores(last:10) { score decisiveScore { totalScore } playerGameStats { minsPlayed gameStarted } detailedScore { stat statValue points } } } } }')
 .then(function (js) {
-((js.data && js.data.players) || []).forEach(function (pl) { lerHistorico(pl); if (pl && hist[pl.slug]) gravarMem('sao-hist:' + pl.slug, hist[pl.slug]); });
+((js.data && js.data.players) || []).forEach(function (pl) { lerHistorico(pl); if (pl && hist[pl.slug]) gravarMem('sao-hist2:' + pl.slug, hist[pl.slug]); });
 })
 .catch(function () { bloqueado = true; });
 }));
@@ -440,8 +454,8 @@ var jogou = h.filter(function (x) { return x.min > 0; });
 var titJ = jogou.filter(function (x) { return x.tit; });
 var supJ = jogou.filter(function (x) { return !x.tit; });
 var naoTit = h.filter(function (x) { return !x.tit; }).length;
-var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length;
-var pHist = detalhe && h.length >= 5 ? TIT_HIST[Math.round(10 * nTitH / h.length)] : null;
+var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length, nConvH = h.filter(function (x) { return x.cv; }).length;
+var pHist = detalhe && h.length >= 5 ? titHist(h) : null;
 var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
 var pTit;
 if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
@@ -512,7 +526,7 @@ else x = 0;
 arr[k] = x; s += x; s2 += x * x;
 }
 c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
-c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nH: h.length, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
+c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nConvH: nConvH, nH: detalhe ? h.length : 0, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
 pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
 });
 function otimizar(horas, excluir, cobertos) {

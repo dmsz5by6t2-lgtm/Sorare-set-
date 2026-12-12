@@ -3,7 +3,8 @@
 // Para cada jogador e jogo, olha para os 10 jogos anteriores da equipa e tenta prever se foi titular.
 //   A (versao 5.9): titular em k dos 10 jogos, contando os jogos em que nao foi convocado como nao titular.
 //   B: titular em k dos c jogos em que foi convocado (banco sem jogar conta; nao convocado fica de fora).
-//   C: como B, mas com a proporcao encolhida para a media quando ha poucos jogos convocados.
+//   C: como B, mas com a proporcao encolhida para a media quando ha poucos jogos convocados (experimental).
+//   L: regressao logistica com os ultimos jogos (a formula da versao 5.10 do otimizador).
 // As tabelas sao feitas na primeira parte do periodo (treino) e medidas na segunda (validacao), com Brier e log loss.
 'use strict';
 const fs = require('fs');
@@ -37,7 +38,8 @@ function casos(por) {
       const k = u.filter((y) => y.tit).length;
       const conv = u.filter((y) => y.cv);
       const kc = conv.filter((y) => y.tit).length;
-      out.push({ d: x.d, tit: x.tit ? 1 : 0, cvAgora: x.cv, k, c: conv.length, kc, ultCv: u[u.length - 1].cv });
+      const u3 = u.slice(-3);
+      out.push({ d: x.d, tit: x.tit ? 1 : 0, cvAgora: x.cv, k, c: conv.length, kc, ultCv: u[u.length - 1].cv, k3: u3.filter((y) => y.tit).length, c3: u3.filter((y) => y.cv).length });
     }
   }
   out.sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -86,6 +88,12 @@ function principal() {
     log('  B, só jogos convocado: ' + fmt(medir(l, (x) => tB[chB(x)])));
     [1, 2, 3].forEach((n0) => log('  C, só jogos convocado, encolhido com ' + n0 + ': ' + fmt(medir(l, prevC(n0)))));
   }
+  // L: formula da versao 5.10 (coeficientes afinados no treino)
+  const W = [-4.92, -0.37, 3.21, 0.19, 1.04, 0.72, 2.10];
+  const prevL = (x) => { const z = W[0] + W[1] * x.k / 10 + W[2] * (x.c ? x.kc / x.c : 0) + W[3] * x.c / 10 + W[4] * x.k3 / 3 + W[5] * x.c3 / 3 + W[6] * (x.ultCv ? 1 : 0); return 1 / (1 + Math.exp(-z)); };
+  log('');
+  log('Fórmula da 5.10 (L) na validação: todos ' + fmt(medir(valid, prevL)) + '; convocados ' + fmt(medir(valid.filter((x) => x.cvAgora), prevL)) +
+    '; convocados com faltas ' + fmt(medir(valid.filter((x) => x.cvAgora && x.c < 10), prevL)) + '.');
   log('');
   log('Tabela A (titular em k dos 10, k de 0 a 10): ' + tA.map((p) => Math.round(100 * p)).join(', ') + ' %.');
   log('Tabela B (proporção de titular nos jogos convocado, de 0 a 10 décimos; último: menos de 3 jogos convocado): ' + tB.map((p) => Math.round(100 * p)).join(', ') + ' %.');

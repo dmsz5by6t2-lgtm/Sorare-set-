@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.9)
+# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.10)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -13,6 +13,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - teste/avaliar.js: node teste/avaliar.js faz o teste histórico e a afinação sobre os dados guardados. Escreve dados/resultado-teste.json.
 - teste/equipas.js: node teste/equipas.js faz o teste ao nível da equipa (probabilidade de passar o alvo). Escreve dados/resultado-equipas.json.
 - teste/adversarios.js: node teste/adversarios.js compara a ligação real e a do modelo entre jogadores do mesmo jogo (colegas e adversários, por pares de posições). Aceita uma variante em JSON, por exemplo node teste/adversarios.js '{"kWgc":1.5}'.
+- teste/titular.js: node teste/titular.js compara formas de prever se um jogador é titular a partir dos 10 jogos anteriores (todos os jogos, ou só os jogos em que foi convocado). Escreve dados/resultado-titular.json.
 - teste/confirmar.js: efeito de cada mudança afinada nos jogos de validação.
 - teste/registo.js: compara o registo de previsões do marcador com o que aconteceu (ver Registo de previsões).
 - antigo/: backtest.js, recolha-suave.js e avaliacao2.js, as versões antigas que corriam na consola do Sorare. Já não são precisas.
@@ -68,6 +69,16 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acertava no caso GR e subestimava nos jogadores de campo; corrigido na versão 5.8.
 - Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
 - No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
+
+## Banco ou não convocado e versão 5.10 (12/12/2026)
+- Na API, minsPlayed 0 quer dizer banco sem jogar; minsPlayed vazio quer dizer não convocado (lesão, castigo ou opção). Exemplo verificado: Bournemouth num jogo da Liga Europa, 16 jogaram, 7 com 0 minutos (os 23 convocados), 9 sem valor.
+- teste/recolher.js passou a guardar o campo cv (convocado) e a versão do formato (v: 2); recolha refeita a 12/12/2026: 844 jogos, 966 pedidos, 40 minutos, 0 falhas. As listas de jogos passam a ser atualizadas uma vez por dia.
+- Teste (scratch, depois teste/titular.js): 17171 casos, treino 65 % e validação 35 % por data, Brier na validação.
+  - Contar todos os jogos (5.9): 0,1404 em todos; 0,1678 nos convocados; 0,1823 nos convocados com faltas de convocatória nos 10 anteriores.
+  - Só jogos convocado, sem mais nada: 0,1471; 0,1689; 0,1727. Melhor só para quem teve faltas.
+  - O que mais pesa são os últimos jogos. Regressão logística com titular em quantos dos 10, proporção de titular nos jogos convocado, convocado em quantos, titular e convocado nos 3 últimos e convocado no último: 0,1246; 0,1572; 0,1634. Calibrada (por exemplo, previsto 0,82, real 0,82).
+- Versão 5.10: a parte do histórico na probabilidade de titular usa essa fórmula (titHist, coeficientes TIT_COEF). Continua misturada a 50 % com a do Sorare. Exemplos: convocado em todos e nunca titular, 13 %; 5 jogos não convocado e titular em todos os outros, 85 %; Abdoul Koné antes de 12/12, 10 %.
+- Os históricos guardados no Chrome mudaram de chave (sao-hist2), porque os antigos não tinham a convocatória.
 
 ## Probabilidade de titular e versão 5.9 (11/12/2026)
 - Caso real: Abdoul Koné (RB Leipzig) foi sugerido com 90 % de titular segundo o Sorare, mas nos dados foi titular em 0 dos últimos 10 jogos e jogou só 2 (3 e 17 minutos). Até à 5.8 o otimizador usava a probabilidade do Sorare sem a confrontar com o histórico.
