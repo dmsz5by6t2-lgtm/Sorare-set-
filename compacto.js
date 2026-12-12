@@ -15,7 +15,7 @@ Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
 Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
 };
 var GOLOS_LIGA = 1.35;
-var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+var AFINADO = { soma: { Goalkeeper: -1, Defender: 2, Midfielder: 3, Forward: 3 } , inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
 kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
 function escada(k) {
 if (k <= -3) return 0;
@@ -76,7 +76,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.11';
+var VERSAO = '5.12';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -456,6 +456,11 @@ var supJ = jogou.filter(function (x) { return !x.tit; });
 var naoTit = h.filter(function (x) { return !x.tit; }).length;
 var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length, nConvH = h.filter(function (x) { return x.cv; }).length;
 var pHist = detalhe && h.length >= 5 ? titHist(h) : null;
+if (pHist !== null && c.g.proj > 0) {
+var pc = Math.min(0.999, Math.max(0.001, pHist));
+var zTit = 0.119 + 0.879 * Math.log(pc / (1 - pc)) + 0.353 * (c.g.proj - 50) / 10;
+pHist = 1 / (1 + Math.exp(-zTit));
+}
 var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
 var pTit;
 if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);

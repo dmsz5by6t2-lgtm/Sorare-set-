@@ -1,4 +1,7 @@
-# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.11)
+# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.12)
+
+- Versão 5.12 (12/12/2026): correção de calibração medida em replay histórico completo (1.920 equipas, alvos 360-480): a projeção do Sorare passa a entrar também na probabilidade de titular (logística sobre o pHist) e a âncora da média (`soma`) sobe +1 em todas as posições. Frequência real de passar +0,5 pp no treino e +1,0 pp na validação; viés de -12,6 para -4,1 pontos. Confirmar com o registo de previsões reais antes de subir mais a âncora.
+
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.

@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.11
+/* Otimizador Arcade Sorare - v5.12
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -33,7 +33,7 @@
   // de setembro a dezembro de 2026, confirmados nos jogos mais recentes (validação). Versão 5.2.
   // Média do titular = previsão do Sorare + soma[posição] + inclin * (previsão - 50)
   // Versão 5.3: desconto maior nas previsões altas dos guarda-redes (teste de equipas, teste/equipas.js).
-  var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+  var AFINADO = { soma: { Goalkeeper: -1, Defender: 2, Midfielder: 3, Forward: 3 } /* +1 face a 5.11: replay historico mostrou vies de -11 a -13 pontos/equipa (noite 12/12/2026) */, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
     kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
   function escada(k) {
     if (k <= -3) return 0;
@@ -96,7 +96,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.11';
+  var VERSAO = '5.12';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -501,6 +501,14 @@
     // Historico: formula titHist (conta banco e nao convocado de forma diferente e da mais peso aos ultimos 3 jogos).
     var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length, nConvH = h.filter(function (x) { return x.cv; }).length;
     var pHist = detalhe && h.length >= 5 ? titHist(h) : null;
+    // A projecao do Sorare contem informacao de titularidade alem do historico
+    // (logistica afinada em 19839 casos ate 21/11/2026, confirmada em 11929 depois:
+    // Brier 0,1234 -> 0,1225; proj>=50: 0,1546 -> 0,1532). Noite de 12/12/2026.
+    if (pHist !== null && c.g.proj > 0) {
+      var pc = Math.min(0.999, Math.max(0.001, pHist));
+      var zTit = 0.119 + 0.879 * Math.log(pc / (1 - pc)) + 0.353 * (c.g.proj - 50) / 10;
+      pHist = 1 / (1 + Math.exp(-zTit));
+    }
     var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
     var pTit;
     if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
