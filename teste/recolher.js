@@ -1,7 +1,7 @@
 // Recolha de dados para o teste historico, a partir da API publica do Sorare (sem autenticacao).
 // Uso: node teste/recolher.js            (retoma sempre de onde ficou)
 //      node teste/recolher.js 2026-08-01  (data de inicio, opcional)
-// As listas de jogos sao atualizadas uma vez por dia; os jogos guardados num formato antigo sao pedidos outra vez.
+// As listas de jogos sao atualizadas se tiverem mais de 6 horas; os jogos guardados num formato antigo sao pedidos outra vez.
 // Passos, cada um guardado em ficheiro antes de passar ao seguinte:
 //   1. clubes das ligas escolhidas            -> dados/clubes.json
 //   2. jogos recentes de cada clube           -> dados/lista-jogos.json
@@ -15,7 +15,7 @@ const { pedir, totalPedidos } = require('./api');
 
 const LIGAS = ['premier-league-gb-eng', 'laliga-es', 'bundesliga-de', 'serie-a-it', 'ligue-1-fr'];
 const DESDE = process.argv[2] || '2026-08-01';
-const HOJE = new Date().toISOString().slice(0, 10); // listas de jogos atualizadas uma vez por dia
+const VALIDADE_LISTA = 6 * 3600000; // listas de jogos de cada clube atualizadas se tiverem mais de 6 horas
 const PASTA = path.join(__dirname, '..', 'dados');
 const PASTA_JOGOS = path.join(PASTA, 'jogos');
 fs.mkdirSync(PASTA_JOGOS, { recursive: true });
@@ -85,7 +85,8 @@ async function principal() {
   const desde = new Date(DESDE).getTime();
   let n = 0;
   for (const c of todosClubes) {
-    if (lista.clubesFeitos[c] === DESDE + '|' + HOJE) continue;
+    const feito = String(lista.clubesFeitos[c] || '').split('|');
+    if (feito[0] === DESDE && feito[1] && Date.now() - new Date(feito[1]).getTime() < VALIDADE_LISTA) continue;
     let cursor = null;
     for (let pag = 0; pag < 6; pag++) {
       const js = await pedir('{ football { club(slug:' + JSON.stringify(c) + ') { latestGames(first:20' + (cursor ? ', after:' + JSON.stringify(cursor) : '') +
@@ -100,7 +101,7 @@ async function principal() {
       if (antigo || !lg.pageInfo.hasNextPage) break;
       cursor = lg.pageInfo.endCursor;
     }
-    lista.clubesFeitos[c] = DESDE + '|' + HOJE;
+    lista.clubesFeitos[c] = DESDE + '|' + new Date().toISOString();
     gravar(fLista, lista);
     if (++n % 10 === 0) console.log('Listas de jogos: ' + n + ' clubes feitos.');
   }
