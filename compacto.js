@@ -76,7 +76,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.12';
+var VERSAO = '5.13';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -354,12 +354,21 @@ cartas.forEach(function (c) {
 var pt = (c.g.start != null ? c.g.start / 10000 : 0.6);
 c.pre = (c.g.proj > 0 ? c.g.proj : (c.l10 || 0)) * c.bonus * (0.3 + 0.7 * pt);
 });
+var melhorCarta = {};
+cartas.forEach(function (c) {
+var chave = c.slug + '|' + c.g.id;
+if (!melhorCarta[chave] || c.bonus > melhorCarta[chave].bonus) melhorCarta[chave] = c;
+});
+cartas = Object.keys(melhorCarta).map(function (k) { return melhorCarta[k]; });
 var porPos = {};
 cartas.forEach(function (c) { (porPos[c.pos] = porPos[c.pos] || []).push(c); });
 var escolhidas = [];
 Object.keys(porPos).forEach(function (k) {
 porPos[k].sort(function (a, b) { return b.pre - a.pre; });
-escolhidas = escolhidas.concat(porPos[k].slice(0, k === 'Goalkeeper' ? 18 : 36));
+var limite = k === 'Goalkeeper' ? 30 : 60;
+porPos[k].forEach(function (c, i) {
+if (i < limite || c.g.proj >= 55) escolhidas.push(c);
+});
 });
 estado('A ir buscar o histórico e as odds dos jogos de ' + escolhidas.length + ' jogadores...');
 var hist = {}, jogos = {};

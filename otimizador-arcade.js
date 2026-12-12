@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.12
+/* Otimizador Arcade Sorare - v5.13
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -96,7 +96,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.12';
+  var VERSAO = '5.13';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -383,17 +383,29 @@
   });
   if (!cartas.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não encontrei cartas tuas com jogos elegíveis nos próximos dias para este nível.']]); return; }
 
-  // pre-seleccao para limitar pedidos
+  // pre-seleccao para limitar pedidos. v5.13: cartas repetidas do mesmo jogador e jogo
+  // contam uma so vez (fica a de maior bonus), o limite sobe para 60 por posicao e
+  // jogadores com projecao alta entram sempre, mesmo com titularidade ainda incerta
+  // (em 12/12/2026 um titular confirmado de projecao 58 ficou fora do corte de 36).
   cartas.forEach(function (c) {
     var pt = (c.g.start != null ? c.g.start / 10000 : 0.6);
     c.pre = (c.g.proj > 0 ? c.g.proj : (c.l10 || 0)) * c.bonus * (0.3 + 0.7 * pt);
   });
+  var melhorCarta = {};
+  cartas.forEach(function (c) {
+    var chave = c.slug + '|' + c.g.id;
+    if (!melhorCarta[chave] || c.bonus > melhorCarta[chave].bonus) melhorCarta[chave] = c;
+  });
+  cartas = Object.keys(melhorCarta).map(function (k) { return melhorCarta[k]; });
   var porPos = {};
   cartas.forEach(function (c) { (porPos[c.pos] = porPos[c.pos] || []).push(c); });
   var escolhidas = [];
   Object.keys(porPos).forEach(function (k) {
     porPos[k].sort(function (a, b) { return b.pre - a.pre; });
-    escolhidas = escolhidas.concat(porPos[k].slice(0, k === 'Goalkeeper' ? 18 : 36));
+    var limite = k === 'Goalkeeper' ? 30 : 60;
+    porPos[k].forEach(function (c, i) {
+      if (i < limite || c.g.proj >= 55) escolhidas.push(c);
+    });
   });
 
   // ---------- 2. historico e odds (dados publicos do Sorare) ----------

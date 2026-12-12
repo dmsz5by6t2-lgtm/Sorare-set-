@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.12)
+# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.13)
+
+- Versão 5.13 (12/12/2026): correção da pré-seleção. Numa corrida real, um titular confirmado com projeção 58 ficou fora do corte de 36 por posição porque a probabilidade de titularidade ainda estava desatualizada nos dados lidos. Agora as cartas repetidas do mesmo jogador e jogo contam uma só vez (fica a de maior bónus), o limite sobe para 60 por posição (30 guarda-redes) e jogadores com projeção ≥ 55 entram sempre na simulação.
 
 - Versão 5.12 (12/12/2026): correção de calibração medida em replay histórico completo (1.920 equipas, alvos 360-480): a projeção do Sorare passa a entrar também na probabilidade de titular (logística sobre o pHist) e a âncora da média (`soma`) sobe +1 em todas as posições. Frequência real de passar +0,5 pp no treino e +1,0 pp na validação; viés de -12,6 para -4,1 pontos. Confirmar com o registo de previsões reais antes de subir mais a âncora.
 
