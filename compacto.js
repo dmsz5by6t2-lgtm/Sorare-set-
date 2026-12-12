@@ -15,7 +15,7 @@ Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
 Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
 };
 var GOLOS_LIGA = 1.35;
-var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+var AFINADO = { soma: { Goalkeeper: -1, Defender: 2, Midfielder: 3, Forward: 3 } , inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
 kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
 function escada(k) {
 if (k <= -3) return 0;
@@ -76,7 +76,7 @@ var CSS = [
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
 '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
 ].join('');
-var VERSAO = '5.10';
+var VERSAO = '5.13';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -354,12 +354,21 @@ cartas.forEach(function (c) {
 var pt = (c.g.start != null ? c.g.start / 10000 : 0.6);
 c.pre = (c.g.proj > 0 ? c.g.proj : (c.l10 || 0)) * c.bonus * (0.3 + 0.7 * pt);
 });
+var melhorCarta = {};
+cartas.forEach(function (c) {
+var chave = c.slug + '|' + c.g.id;
+if (!melhorCarta[chave] || c.bonus > melhorCarta[chave].bonus) melhorCarta[chave] = c;
+});
+cartas = Object.keys(melhorCarta).map(function (k) { return melhorCarta[k]; });
 var porPos = {};
 cartas.forEach(function (c) { (porPos[c.pos] = porPos[c.pos] || []).push(c); });
 var escolhidas = [];
 Object.keys(porPos).forEach(function (k) {
 porPos[k].sort(function (a, b) { return b.pre - a.pre; });
-escolhidas = escolhidas.concat(porPos[k].slice(0, k === 'Goalkeeper' ? 18 : 36));
+var limite = k === 'Goalkeeper' ? 30 : 60;
+porPos[k].forEach(function (c, i) {
+if (i < limite || c.g.proj >= 55) escolhidas.push(c);
+});
 });
 estado('A ir buscar o histórico e as odds dos jogos de ' + escolhidas.length + ' jogadores...');
 var hist = {}, jogos = {};
@@ -456,6 +465,11 @@ var supJ = jogou.filter(function (x) { return !x.tit; });
 var naoTit = h.filter(function (x) { return !x.tit; }).length;
 var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length, nConvH = h.filter(function (x) { return x.cv; }).length;
 var pHist = detalhe && h.length >= 5 ? titHist(h) : null;
+if (pHist !== null && c.g.proj > 0) {
+var pc = Math.min(0.999, Math.max(0.001, pHist));
+var zTit = 0.119 + 0.879 * Math.log(pc / (1 - pc)) + 0.353 * (c.g.proj - 50) / 10;
+pHist = 1 / (1 + Math.exp(-zTit));
+}
 var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
 var pTit;
 if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
@@ -595,6 +609,16 @@ if (tot2 >= alvo) { ok2++; if (!cobertos || !cobertos[k2]) novo2++; }
 }
 if (novo2 / SIMS > melhor.ganho) melhor = { eq: melhor.eq, cap: cp, p: ok2 / SIMS, media: soma2 / SIMS, ganho: novo2 / SIMS };
 }
+var avaliadas = cand.slice();
+if (avaliadas.indexOf(melhor) < 0) avaliadas.push(melhor);
+avaliadas.sort(function (a, b) { return (b.ganho - a.ganho) || (b.p - a.p); });
+var vistosTop = {};
+melhor.top = avaliadas.filter(function (l) {
+var chaveTop = l.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + l.eq[l.cap].carta;
+if (vistosTop[chaveTop]) return false;
+vistosTop[chaveTop] = 1;
+return true;
+}).slice(0, 20);
 var par = temAdversarios(melhor.eq);
 if (par) melhor.adv = { a: par[0].nome, b: par[1].nome, alt: semAdv && semAdv !== melhor ? semAdv : null };
 melhor.passa = new Uint8Array(SIMS);
@@ -680,23 +704,85 @@ var nRegisto = 0;
 try {
 var REG = 'sao-registo', agoraT = Date.now();
 var reg = JSON.parse(localStorage.getItem(REG) || '{"v":1,"jog":{},"eq":[]}');
+if (!reg.jog) reg.jog = {};
+if (!reg.eq) reg.eq = [];
 var limite = agoraT - 60 * 24 * 3600000;
+var limiteCand = agoraT - 14 * 24 * 3600000;
 Object.keys(reg.jog).forEach(function (k) { if (reg.jog[k].dj < limite) delete reg.jog[k]; });
-reg.eq = reg.eq.filter(function (e) { return e.t >= limite; });
+reg.eq = reg.eq.filter(function (e) { return e.t >= limite && !(e.tipo === 'candidata' && e.t < limiteCand); });
 var r1 = function (x) { return Math.round(x * 1000) / 1000; };
-escolhidas.forEach(function (c) {
-var idj = String(c.g.id).replace('Game:', '');
-reg.jog[c.slug + '|' + idj] = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
-start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
-dp: r1(Math.sqrt(c.vb)), v: VERSAO };
-});
-var guardaEq = function (e, tipo) {
-if (!e) return;
-reg.eq.push({ t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), media: r1(e.media), v: VERSAO,
-cartas: e.eq.map(function (c, t) { return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap }; }) });
+var quantis = function (arr) {
+var ord = Float32Array.from(arr).sort();
+var q = function (f) {
+var pos = f * (ord.length - 1), i = Math.floor(pos);
+return r1(ord[i] + (ord[Math.min(i + 1, ord.length - 1)] - ord[i]) * (pos - i));
 };
-guardaEq(resultados[idx], 'melhor');
+return { q10: q(0.1), q25: q(0.25), q50: q(0.5), q75: q(0.75), q90: q(0.9) };
+};
+var distEquipa = function (e) {
+var tot = new Float32Array(SIMS), n400 = 0, n440 = 0, n480 = 0, soma = 0, soma2 = 0;
+for (var k = 0; k < SIMS; k++) {
+var t = 0;
+for (var i = 0; i < 5; i++) { var c = e.eq[i]; t += c.base[k] * (c.bonus + (i === e.cap ? 0.5 : 0)); }
+tot[k] = t; soma += t; soma2 += t * t;
+if (t >= 400) n400++;
+if (t >= 440) n440++;
+if (t >= 480) n480++;
+}
+var media = soma / SIMS;
+return { pAlvos: { '400': r1(n400 / SIMS), '440': r1(n440 / SIMS), '480': r1(n480 / SIMS) },
+dp: r1(Math.sqrt(Math.max(0, soma2 / SIMS - media * media))), quantis: quantis(tot) };
+};
+var assinatura = function (e) {
+return e.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + e.eq[e.cap].carta;
+};
+var melhorReg = resultados[idx];
+var topReg = (melhorReg && melhorReg.top) || [];
+var comQuantis = new Set();
+var juntaQuantis = function (e) { if (e) e.eq.forEach(function (c) { comQuantis.add(c); }); };
+juntaQuantis(melhorReg);
+plano.forEach(juntaQuantis);
+topReg.forEach(juntaQuantis);
+var guardaJogador = function (c) {
+var idj = String(c.g.id).replace('Game:', '');
+var minutos = Math.round((c.g.data.getTime() - agoraT) / 60000);
+var registoJog = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
+start: c.g.start == null ? null : c.g.start,
+pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
+pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
+dp: r1(Math.sqrt(c.vb)), minutosAteJogo: minutos, fase: minutos <= 90 ? 'perto-do-jogo' : 'antes',
+carta: c.carta, bonus: c.bonus, v: VERSAO };
+if (comQuantis.has(c)) registoJog.quantis = quantis(c.base);
+reg.jog[c.slug + '|' + idj] = registoJog;
+};
+escolhidas.forEach(guardaJogador);
+comQuantis.forEach(guardaJogador);
+var guardaEq = function (e, tipo, ordem) {
+if (!e) return;
+var dist = distEquipa(e);
+var registoEq = { t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), ganho: r1(e.ganho == null ? e.p : e.ganho), media: r1(e.media),
+pAlvos: dist.pAlvos, dp: dist.dp, quantis: dist.quantis, v: VERSAO,
+cartas: e.eq.map(function (c, t) {
+return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap,
+pos: c.pos, dj: c.g.data.getTime(), proj: c.g.proj,
+start: c.g.start == null ? null : c.g.start,
+pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
+pHist: c.m.pHist === null ? null : r1(c.m.pHist), pTit: r1(c.m.pTit),
+mu: r1(c.m.mu), media: r1(c.mb), dp: r1(Math.sqrt(c.vb)) };
+}) };
+if (ordem) registoEq.ordem = ordem;
+reg.eq.push(registoEq);
+};
+guardaEq(melhorReg, 'melhor');
 plano.forEach(function (e, n) { if (n > 0) guardaEq(e, 'vida' + (n + 1)); });
+var sigMelhor = melhorReg ? assinatura(melhorReg) : null;
+topReg.forEach(function (e, n) { if (assinatura(e) !== sigMelhor) guardaEq(e, 'candidata', n + 1); });
+var corridasCand = [];
+reg.eq.forEach(function (e) { if (e.tipo === 'candidata' && corridasCand.indexOf(e.t) < 0) corridasCand.push(e.t); });
+corridasCand.sort(function (a, b) { return b - a; });
+var manterCand = {};
+corridasCand.slice(0, 10).forEach(function (t) { manterCand[t] = 1; });
+reg.eq = reg.eq.filter(function (e) { return e.tipo !== 'candidata' || manterCand[e.t]; });
 localStorage.setItem(REG, JSON.stringify(reg));
 nRegisto = Object.keys(reg.jog).length;
 } catch (e) {  }

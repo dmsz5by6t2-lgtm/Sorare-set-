@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.10
+/* Otimizador Arcade Sorare - v5.13
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -33,7 +33,7 @@
   // de setembro a dezembro de 2026, confirmados nos jogos mais recentes (validação). Versão 5.2.
   // Média do titular = previsão do Sorare + soma[posição] + inclin * (previsão - 50)
   // Versão 5.3: desconto maior nas previsões altas dos guarda-redes (teste de equipas, teste/equipas.js).
-  var AFINADO = { soma: { Goalkeeper: -2, Defender: 1, Midfielder: 2, Forward: 2 }, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+  var AFINADO = { soma: { Goalkeeper: -1, Defender: 2, Midfielder: 3, Forward: 3 } /* +1 face a 5.11: replay historico mostrou vies de -11 a -13 pontos/equipa (noite 12/12/2026) */, inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
     kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
   function escada(k) {
     if (k <= -3) return 0;
@@ -96,7 +96,7 @@
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
     '@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
   ].join('');
-  var VERSAO = '5.10';
+  var VERSAO = '5.13';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -383,17 +383,29 @@
   });
   if (!cartas.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não encontrei cartas tuas com jogos elegíveis nos próximos dias para este nível.']]); return; }
 
-  // pre-seleccao para limitar pedidos
+  // pre-seleccao para limitar pedidos. v5.13: cartas repetidas do mesmo jogador e jogo
+  // contam uma so vez (fica a de maior bonus), o limite sobe para 60 por posicao e
+  // jogadores com projecao alta entram sempre, mesmo com titularidade ainda incerta
+  // (em 12/12/2026 um titular confirmado de projecao 58 ficou fora do corte de 36).
   cartas.forEach(function (c) {
     var pt = (c.g.start != null ? c.g.start / 10000 : 0.6);
     c.pre = (c.g.proj > 0 ? c.g.proj : (c.l10 || 0)) * c.bonus * (0.3 + 0.7 * pt);
   });
+  var melhorCarta = {};
+  cartas.forEach(function (c) {
+    var chave = c.slug + '|' + c.g.id;
+    if (!melhorCarta[chave] || c.bonus > melhorCarta[chave].bonus) melhorCarta[chave] = c;
+  });
+  cartas = Object.keys(melhorCarta).map(function (k) { return melhorCarta[k]; });
   var porPos = {};
   cartas.forEach(function (c) { (porPos[c.pos] = porPos[c.pos] || []).push(c); });
   var escolhidas = [];
   Object.keys(porPos).forEach(function (k) {
     porPos[k].sort(function (a, b) { return b.pre - a.pre; });
-    escolhidas = escolhidas.concat(porPos[k].slice(0, k === 'Goalkeeper' ? 18 : 36));
+    var limite = k === 'Goalkeeper' ? 30 : 60;
+    porPos[k].forEach(function (c, i) {
+      if (i < limite || c.g.proj >= 55) escolhidas.push(c);
+    });
   });
 
   // ---------- 2. historico e odds (dados publicos do Sorare) ----------
@@ -501,6 +513,14 @@
     // Historico: formula titHist (conta banco e nao convocado de forma diferente e da mais peso aos ultimos 3 jogos).
     var nTitH = h.filter(function (x) { return x.tit; }).length, nJogH = jogou.length, nConvH = h.filter(function (x) { return x.cv; }).length;
     var pHist = detalhe && h.length >= 5 ? titHist(h) : null;
+    // A projecao do Sorare contem informacao de titularidade alem do historico
+    // (logistica afinada em 19839 casos ate 21/11/2026, confirmada em 11929 depois:
+    // Brier 0,1234 -> 0,1225; proj>=50: 0,1546 -> 0,1532). Noite de 12/12/2026.
+    if (pHist !== null && c.g.proj > 0) {
+      var pc = Math.min(0.999, Math.max(0.001, pHist));
+      var zTit = 0.119 + 0.879 * Math.log(pc / (1 - pc)) + 0.353 * (c.g.proj - 50) / 10;
+      pHist = 1 / (1 + Math.exp(-zTit));
+    }
     var pSorare = (c.g.start !== undefined && c.g.start !== null) ? c.g.start / 10000 : null;
     var pTit;
     if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
@@ -656,6 +676,19 @@
         }
         if (novo2 / SIMS > melhor.ganho) melhor = { eq: melhor.eq, cap: cp, p: ok2 / SIMS, media: soma2 / SIMS, ganho: novo2 / SIMS };
       }
+      // top 20 candidatas avaliadas por simulacao completa (equipa e capitao distintos),
+      // ordenadas por ganho e depois por probabilidade; serve para o registo medir a cauda.
+      // Inclui a melhor confirmada, que pode ter um capitao nao avaliado na lista inicial.
+      var avaliadas = cand.slice();
+      if (avaliadas.indexOf(melhor) < 0) avaliadas.push(melhor);
+      avaliadas.sort(function (a, b) { return (b.ganho - a.ganho) || (b.p - a.p); });
+      var vistosTop = {};
+      melhor.top = avaliadas.filter(function (l) {
+        var chaveTop = l.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + l.eq[l.cap].carta;
+        if (vistosTop[chaveTop]) return false;
+        vistosTop[chaveTop] = 1;
+        return true;
+      }).slice(0, 20);
       var par = temAdversarios(melhor.eq);
       if (par) melhor.adv = { a: par[0].nome, b: par[1].nome, alt: semAdv && semAdv !== melhor ? semAdv : null };
       melhor.passa = new Uint8Array(SIMS);
@@ -748,28 +781,101 @@
 
   // ---------- 6. registo de previsoes (para comparar depois com o que aconteceu) ----------
   // Guarda no Chrome (localStorage, chave sao-registo) a ultima previsao feita antes de cada jogo, por jogador,
-  // e as equipas propostas. Nao guarda nada da conta alem do nome das cartas e do bonus. Fica 60 dias.
+  // as equipas propostas e as 20 melhores candidatas da melhor opcao. Alem da probabilidade para o alvo atual,
+  // cada equipa guardada leva as probabilidades simuladas para 400, 440 e 480, o desvio-padrao e os quantis
+  // do total, para medir a calibracao na cauda mesmo quando o nivel jogado e outro.
+  // Nao guarda nada da conta alem do nome das cartas e do bonus. Jogadores e equipas propostas ficam 60 dias;
+  // as candidatas, que sao 20 por corrida e ocupam muito mais, ficam so 14 dias e das ultimas 10 corridas.
   var nRegisto = 0;
   try {
     var REG = 'sao-registo', agoraT = Date.now();
     var reg = JSON.parse(localStorage.getItem(REG) || '{"v":1,"jog":{},"eq":[]}');
+    if (!reg.jog) reg.jog = {};
+    if (!reg.eq) reg.eq = [];
     var limite = agoraT - 60 * 24 * 3600000;
+    var limiteCand = agoraT - 14 * 24 * 3600000;
     Object.keys(reg.jog).forEach(function (k) { if (reg.jog[k].dj < limite) delete reg.jog[k]; });
-    reg.eq = reg.eq.filter(function (e) { return e.t >= limite; });
+    reg.eq = reg.eq.filter(function (e) { return e.t >= limite && !(e.tipo === 'candidata' && e.t < limiteCand); });
     var r1 = function (x) { return Math.round(x * 1000) / 1000; };
-    escolhidas.forEach(function (c) {
-      var idj = String(c.g.id).replace('Game:', '');
-      reg.jog[c.slug + '|' + idj] = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
-        start: c.g.start == null ? null : c.g.start, pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
-        dp: r1(Math.sqrt(c.vb)), v: VERSAO };
-    });
-    var guardaEq = function (e, tipo) {
-      if (!e) return;
-      reg.eq.push({ t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), media: r1(e.media), v: VERSAO,
-        cartas: e.eq.map(function (c, t) { return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap }; }) });
+    var quantis = function (arr) {
+      var ord = Float32Array.from(arr).sort();
+      var q = function (f) {
+        var pos = f * (ord.length - 1), i = Math.floor(pos);
+        return r1(ord[i] + (ord[Math.min(i + 1, ord.length - 1)] - ord[i]) * (pos - i));
+      };
+      return { q10: q(0.1), q25: q(0.25), q50: q(0.5), q75: q(0.75), q90: q(0.9) };
     };
-    guardaEq(resultados[idx], 'melhor');
+    // distribuicao do total de uma equipa guardada, recomputada so para essas equipas (nao para as 400 candidatas)
+    var distEquipa = function (e) {
+      var tot = new Float32Array(SIMS), n400 = 0, n440 = 0, n480 = 0, soma = 0, soma2 = 0;
+      for (var k = 0; k < SIMS; k++) {
+        var t = 0;
+        for (var i = 0; i < 5; i++) { var c = e.eq[i]; t += c.base[k] * (c.bonus + (i === e.cap ? 0.5 : 0)); }
+        tot[k] = t; soma += t; soma2 += t * t;
+        if (t >= 400) n400++;
+        if (t >= 440) n440++;
+        if (t >= 480) n480++;
+      }
+      var media = soma / SIMS;
+      return { pAlvos: { '400': r1(n400 / SIMS), '440': r1(n440 / SIMS), '480': r1(n480 / SIMS) },
+        dp: r1(Math.sqrt(Math.max(0, soma2 / SIMS - media * media))), quantis: quantis(tot) };
+    };
+    var assinatura = function (e) {
+      return e.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + e.eq[e.cap].carta;
+    };
+    var melhorReg = resultados[idx];
+    var topReg = (melhorReg && melhorReg.top) || [];
+    // quantis por jogador so para as cartas das equipas guardadas e do top 20: ordenar 20000 cenarios
+    // por cada uma das ate cerca de 126 cartas escolhidas custaria varias centenas de milissegundos a mais
+    // em cada corrida, e sao estas cartas que interessam para medir a cauda.
+    var comQuantis = new Set();
+    var juntaQuantis = function (e) { if (e) e.eq.forEach(function (c) { comQuantis.add(c); }); };
+    juntaQuantis(melhorReg);
+    plano.forEach(juntaQuantis);
+    topReg.forEach(juntaQuantis);
+    var guardaJogador = function (c) {
+      var idj = String(c.g.id).replace('Game:', '');
+      var minutos = Math.round((c.g.data.getTime() - agoraT) / 60000);
+      var registoJog = { t: agoraT, jogo: idj, dj: c.g.data.getTime(), slug: c.slug, pos: c.pos, proj: c.g.proj,
+        start: c.g.start == null ? null : c.g.start,
+        pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
+        pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
+        dp: r1(Math.sqrt(c.vb)), minutosAteJogo: minutos, fase: minutos <= 90 ? 'perto-do-jogo' : 'antes',
+        carta: c.carta, bonus: c.bonus, v: VERSAO };
+      if (comQuantis.has(c)) registoJog.quantis = quantis(c.base);
+      reg.jog[c.slug + '|' + idj] = registoJog;
+    };
+    escolhidas.forEach(guardaJogador);
+    // outra carta do mesmo jogador pode ter substituido a entrada acima; as das equipas guardadas ficam por ultimo
+    comQuantis.forEach(guardaJogador);
+    var guardaEq = function (e, tipo, ordem) {
+      if (!e) return;
+      var dist = distEquipa(e);
+      var registoEq = { t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), ganho: r1(e.ganho == null ? e.p : e.ganho), media: r1(e.media),
+        pAlvos: dist.pAlvos, dp: dist.dp, quantis: dist.quantis, v: VERSAO,
+        cartas: e.eq.map(function (c, t) {
+          return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap,
+            pos: c.pos, dj: c.g.data.getTime(), proj: c.g.proj,
+            start: c.g.start == null ? null : c.g.start,
+            pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
+            pHist: c.m.pHist === null ? null : r1(c.m.pHist), pTit: r1(c.m.pTit),
+            mu: r1(c.m.mu), media: r1(c.mb), dp: r1(Math.sqrt(c.vb)) };
+        }) };
+      if (ordem) registoEq.ordem = ordem;
+      reg.eq.push(registoEq);
+    };
+    guardaEq(melhorReg, 'melhor');
     plano.forEach(function (e, n) { if (n > 0) guardaEq(e, 'vida' + (n + 1)); });
+    // candidatas do top 20 sem repetir a melhor, que ja ficou guardada como proposta; a ordem mantem a posicao no top
+    var sigMelhor = melhorReg ? assinatura(melhorReg) : null;
+    topReg.forEach(function (e, n) { if (assinatura(e) !== sigMelhor) guardaEq(e, 'candidata', n + 1); });
+    // retencao das candidatas: no maximo as ultimas 10 corridas (a de agora incluida)
+    var corridasCand = [];
+    reg.eq.forEach(function (e) { if (e.tipo === 'candidata' && corridasCand.indexOf(e.t) < 0) corridasCand.push(e.t); });
+    corridasCand.sort(function (a, b) { return b - a; });
+    var manterCand = {};
+    corridasCand.slice(0, 10).forEach(function (t) { manterCand[t] = 1; });
+    reg.eq = reg.eq.filter(function (e) { return e.tipo !== 'candidata' || manterCand[e.t]; });
     localStorage.setItem(REG, JSON.stringify(reg));
     nRegisto = Object.keys(reg.jog).length;
   } catch (e) { /* sem espaco no Chrome: segue sem registo */ }
