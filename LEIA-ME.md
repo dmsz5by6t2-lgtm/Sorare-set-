@@ -1,4 +1,4 @@
-# Otimizador Arcade Sorare: estado em 11/12/2026 (versão 5.10)
+# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.11)
 
 ## O que é
 Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do Sorare (tabuleiro Divination, alvos 260, 300, 360, 400, 440, 480; 4 vidas por nível; o set acaba por volta de 5/1/2027). Lê as cartas elegíveis através do cliente Apollo da própria página (window.__APOLLO_CLIENT__), vai buscar histórico e odds à API pública do Sorare sem credenciais, simula 20 mil cenários e escolhe a equipa e o capitão com maior probabilidade de passar o alvo. Também propõe um plano de 4 vidas sem repetir cartas.
@@ -122,12 +122,15 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 ## Afinação antiga (backtest de 5/12/2026, versão 5.1)
 - 1361 titularidades das cartas elegíveis, setembro a dezembro. Referência CRPS 11,273; afinado 10,624. Soma por posição GR 5, DEF 6,5, MED 8, AV 6,5. Substituída pela afinação 5.2.
 
-## Registo de previsões (desde a versão 5.2)
+## Registo de previsões (desde a versão 5.2, alargado na 5.11)
 - Cada vez que o marcador corre, guarda no Chrome (localStorage, chave sao-registo) a última previsão antes de cada jogo, por jogador: probabilidade de titular (pTit), probabilidade de entrar, média de titular, média total e a probabilidade de titular do Sorare. Guarda também as equipas propostas (melhor equipa e vidas 2 a 4). Fica 60 dias.
+- Versão 5.11, para medir o sistema completo na cauda (440/480): por jogador guarda ainda pSorare normalizada, minutos até ao jogo e fase (perto-do-jogo se faltarem 90 minutos ou menos, senão antes), carta e bónus, e os quantis da distribuição (q10 a q90) para os jogadores das equipas guardadas e do top 20. Por equipa guardada guarda pAlvos (probabilidades simuladas de passar 400, 440 e 480, mesmo quando o nível jogado é outro), desvio-padrão e quantis do total, e por carta posição, data do jogo, proj, start, pSorare, pHist, pTit, mu, média e desvio-padrão.
+- Guarda também as 20 melhores candidatas avaliadas por simulação completa na melhor opção (tipo candidata, com ordem 1 a 20; a melhor equipa não se repete, já está guardada como proposta). As candidatas ocupam muito mais espaço: ficam só 14 dias e das últimas 10 corridas, para não encher o localStorage. Copiar o registo pelo menos uma vez por semana continua a ser importante, e agora mais: candidatas com mais de 14 dias desaparecem do Chrome.
 - No fim do painel há o botão Copiar registo de previsões.
 - No Mac, no Terminal, dentro da pasta do projeto: pbpaste > registo/$(date +%F-%H%M).json
-- Depois: node teste/registo.js. Junta todos os ficheiros da pasta registo, vai buscar os resultados à API pública e mostra, no total e por semana: titular previsto contra real por faixas, Brier da probabilidade de titular, erro dos pontos e, para as equipas propostas, probabilidade prevista de passar contra o que aconteceu. Guarda registo/resumo.json.
-- Ainda sem dados: começa a contar a partir da primeira vez que correres a versão 5.2.
+- Depois: node teste/registo.js. Junta todos os ficheiros da pasta registo, vai buscar os resultados à API pública e mostra, no total e por semana: titular previsto contra real por faixas, Brier e log loss da probabilidade de titular (incluindo pesos do Sorare contra o histórico e separação por fase), erro dos pontos com viés por posição e por faixa de proj, PIT e desvio dos erros padronizados, e para as equipas propostas a probabilidade prevista de passar contra o que aconteceu, com calibração a 400, 440 e 480. As candidatas do top 20 são analisadas à parte, deduplicadas por equipa e capitão (fica a previsão mais recente antes do primeiro jogo), também a 400, 440 e 480. Guarda registo/resumo.json com estas métricas estruturadas. Compatível com registos antigos: sem pAlvos, quantis, fase nem candidatas, essas partes são simplesmente omitidas.
+- Como interpretar: Brier e log loss mais baixos são melhores (o log loss castiga mais as certezas erradas). PIT médio perto de 0,5 e cerca de 10 % dos resultados abaixo de 0,1 e acima de 0,9 indicam distribuição bem calibrada; desvio dos erros padronizados acima de 1 indica dispersão subestimada. Nas candidatas, atenção: as da mesma corrida sobrepõem-se muito e não são observações independentes, por isso servem para comparar calibração na cauda, não como amostra grande. Os quantis por jogador só existem para jogadores das equipas guardadas/top 20, uma amostra selecionada.
+- Ainda sem dados: começa a contar a partir da primeira vez que correres a versão 5.2; a parte da cauda, a partir da 5.11.
 
 ## Resultados reais
 - Nível 4 (400 pontos), 5/12/2026 com v5: melhor equipa 13 % (Berke Özer, Vanderson C, Unai López, Pablo Pagis, Jordan Teze); 4 vidas já 37 %; uma de cada vez cerca de 42 %.
@@ -142,6 +145,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 3. Com 2 a 3 semanas de registo: verificar se a probabilidade de titular do Sorare está calibrada e se o Sorare a atualiza quando saem os onzes.
 4. Confirmar se o plano de 4 vidas lida bem com duas cartas do mesmo jogador (Jeffrey de Lange apareceu nas vidas 2 e 4).
 5. Feito: ligação entre jogadores do mesmo jogo corrigida (5.8).
-5b. Afinar PESO_SORARE (5.9) com o registo de previsões, logo que haja 30 ou mais casos.
+5b. Afinar PESO_SORARE (5.9) com o registo de previsões, logo que haja 30 ou mais casos, comparando Brier e log loss e separando por fase (perto do jogo pode merecer mais peso do Sorare).
+5c. Com o registo alargado da 5.11: medir a calibração a 400, 440 e 480 nas equipas propostas e nas candidatas do top 20, e o PIT/desvio dos erros padronizados, antes de afinar dispersão, titularidade ou procura.
 6. Feito: taças europeias, casa e fora e forma recente testados; nenhum melhorou as equipas.
 7. Antes de afinar outra vez: node teste/recolher.js só pede os jogos novos.
