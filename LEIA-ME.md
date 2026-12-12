@@ -14,6 +14,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - teste/equipas.js: node teste/equipas.js faz o teste ao nível da equipa (probabilidade de passar o alvo). Escreve dados/resultado-equipas.json.
 - teste/adversarios.js: node teste/adversarios.js compara a ligação real e a do modelo entre jogadores do mesmo jogo (colegas e adversários, por pares de posições). Aceita uma variante em JSON, por exemplo node teste/adversarios.js '{"kWgc":1.5}'.
 - teste/titular.js: node teste/titular.js compara formas de prever se um jogador é titular a partir dos 10 jogos anteriores (todos os jogos, ou só os jogos em que foi convocado). Escreve dados/resultado-titular.json.
+- teste/dia.js: node teste/dia.js 2026-12-12 analisa um dia de jogos (titular previsto pelo histórico, pontuação dos titulares, equipa de 5 escolhida contra a melhor possível). Escreve dados/resultado-dia-<data>.json.
 - teste/confirmar.js: efeito de cada mudança afinada nos jogos de validação.
 - teste/registo.js: compara o registo de previsões do marcador com o que aconteceu (ver Registo de previsões).
 - antigo/: backtest.js, recolha-suave.js e avaliacao2.js, as versões antigas que corriam na consola do Sorare. Já não são precisas.
@@ -69,6 +70,14 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acertava no caso GR e subestimava nos jogadores de campo; corrigido na versão 5.8.
 - Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
 - No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
+
+## Análise do dia 12/12/2026 (teste/dia.js)
+- 21 jogos, 1279 jogadores com previsão do Sorare, 461 titulares.
+- Titular pelo histórico (5.10): Brier 0,117, calibrado (previsto 86 %, titulares 84 %; previsto 7 %, titulares 4 %). Surpresas nos dois sentidos: 64 previstos com 70 % ou mais não foram titulares (vários não convocados, provavelmente lesões de última hora) e 53 com 30 % ou menos foram (Zagadou 1 %, fez 77; Abdoul Koné 10 %).
+- Abdoul Koné foi titular (63 minutos), como dizia o Sorare (90 %), e fez 33 pontos para uma previsão de 57.
+- Pontuação dos titulares: erro médio absoluto Sorare 14,8, modelo 14,9; previsto menos real Sorare -1,9, modelo -0,2. As melhores pontuações (perto de 100) tinham previsões de 47 a 63: não eram previsíveis.
+- Equipa de 5 com todos os jogadores do dia: só pela previsão do Sorare, sem olhar à titularidade, 181 pontos (escolhia suplentes como o GR Patouillet e Lamine Yamal, que não jogaram); com a probabilidade de titular, 471; melhor possível a posteriori, 547.
+- Conclusão: a probabilidade de titular é o que mais decide. O Sorare acerta casos que o histórico não vê (notícias), o histórico acerta casos que o Sorare exagera. Um só dia: não serve para afinar.
 
 ## Banco ou não convocado e versão 5.10 (12/12/2026)
 - Na API, minsPlayed 0 quer dizer banco sem jogar; minsPlayed vazio quer dizer não convocado (lesão, castigo ou opção). Exemplo verificado: Bournemouth num jogo da Liga Europa, 16 jogaram, 7 com 0 minutos (os 23 convocados), 9 sem valor.
