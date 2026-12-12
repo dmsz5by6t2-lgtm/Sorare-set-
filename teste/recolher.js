@@ -1,6 +1,7 @@
 // Recolha de dados para o teste historico, a partir da API publica do Sorare (sem autenticacao).
 // Uso: node teste/recolher.js            (retoma sempre de onde ficou)
 //      node teste/recolher.js 2026-08-01  (data de inicio, opcional)
+// As listas de jogos sao atualizadas uma vez por dia; os jogos guardados num formato antigo sao pedidos outra vez.
 // Passos, cada um guardado em ficheiro antes de passar ao seguinte:
 //   1. clubes das ligas escolhidas            -> dados/clubes.json
 //   2. jogos recentes de cada clube           -> dados/lista-jogos.json
@@ -14,12 +15,15 @@ const { pedir, totalPedidos } = require('./api');
 
 const LIGAS = ['premier-league-gb-eng', 'laliga-es', 'bundesliga-de', 'serie-a-it', 'ligue-1-fr'];
 const DESDE = process.argv[2] || '2026-08-01';
+const HOJE = new Date().toISOString().slice(0, 10); // listas de jogos atualizadas uma vez por dia
 const PASTA = path.join(__dirname, '..', 'dados');
 const PASTA_JOGOS = path.join(PASTA, 'jogos');
 fs.mkdirSync(PASTA_JOGOS, { recursive: true });
 
 function ler(f, def) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return def; } }
 function gravar(f, d) { fs.writeFileSync(f + '.tmp', JSON.stringify(d)); fs.renameSync(f + '.tmp', f); }
+// versao do formato de cada jogo guardado; os jogos de versao anterior sao pedidos outra vez
+const VERSAO_DADOS = 2;
 const uuid = (id) => String(id).replace('Game:', '');
 
 const CAMPOS_JOGO = 'id date statusTyped competition { slug } homeTeam { slug } awayTeam { slug } homeGoals awayGoals ' +
@@ -37,6 +41,8 @@ function compacta(g) {
       s: (s.anyPlayer || {}).slug, pos: (s.anyPlayer || {}).position, eq: (st.anyTeam || {}).slug,
       pts: s.score || 0, proj: s.projectedScore, dec: (s.decisiveScore || {}).totalScore,
       min: st.minsPlayed || 0, tit: st.gameStarted === 1,
+      // convocado: minutos 0 = ficou no banco sem jogar; minutos vazios = nao convocado (lesao, castigo, opcao)
+      cv: st.minsPlayed !== null && st.minsPlayed !== undefined,
       g: d.goals || 0, a: d.goal_assist || 0, sot: d.ontarget_scoring_att || 0, bcm: d.big_chance_missed || 0,
       bcc: d.big_chance_created || 0, kp: d.adjusted_total_att_assist || 0, pk: d.penalty_kick_missed || 0, pw: d.penalty_won || 0,
       neg: (d.red_card || 0) + (d.error_lead_to_goal || 0) + (d.penalty_conceded || 0) + (d.own_goals || 0),
@@ -44,7 +50,7 @@ function compacta(g) {
     };
   }).filter((x) => x.s);
   return {
-    id: g.id, data: g.date, estado: g.statusTyped, comp: (g.competition || {}).slug,
+    v: VERSAO_DADOS, id: g.id, data: g.date, estado: g.statusTyped, comp: (g.competition || {}).slug,
     casa: (g.homeTeam || {}).slug, fora: (g.awayTeam || {}).slug, gC: g.homeGoals, gF: g.awayGoals,
     csC: (g.homeStats || {}).cleanSheetOdds || null, csF: (g.awayStats || {}).cleanSheetOdds || null, jog,
   };
@@ -79,7 +85,7 @@ async function principal() {
   const desde = new Date(DESDE).getTime();
   let n = 0;
   for (const c of todosClubes) {
-    if (lista.clubesFeitos[c] === DESDE) continue;
+    if (lista.clubesFeitos[c] === DESDE + '|' + HOJE) continue;
     let cursor = null;
     for (let pag = 0; pag < 6; pag++) {
       const js = await pedir('{ football { club(slug:' + JSON.stringify(c) + ') { latestGames(first:20' + (cursor ? ', after:' + JSON.stringify(cursor) : '') +
@@ -94,7 +100,7 @@ async function principal() {
       if (antigo || !lg.pageInfo.hasNextPage) break;
       cursor = lg.pageInfo.endCursor;
     }
-    lista.clubesFeitos[c] = DESDE;
+    lista.clubesFeitos[c] = DESDE + '|' + HOJE;
     gravar(fLista, lista);
     if (++n % 10 === 0) console.log('Listas de jogos: ' + n + ' clubes feitos.');
   }
@@ -102,7 +108,7 @@ async function principal() {
   console.log('Jogos terminados desde ' + DESDE + ': ' + ids.length + '.');
 
   // 3. dados completos de cada jogo terminado
-  const porPedir = ids.filter((id) => !fs.existsSync(path.join(PASTA_JOGOS, id + '.json')));
+  const porPedir = ids.filter((id) => (ler(path.join(PASTA_JOGOS, id + '.json'), {}).v || 1) < VERSAO_DADOS);
   console.log('Jogos ja guardados: ' + (ids.length - porPedir.length) + '. Por pedir: ' + porPedir.length +
     ' (cerca de ' + Math.ceil(porPedir.length * 2.5 / 60) + ' minutos).');
   let feitos = 0, falhas = 0;
