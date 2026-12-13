@@ -1,0 +1,84 @@
+{
+ "data": "2026-12-13T17:20:58.427Z",
+ "res": {
+  "sem": {
+   "260": {
+    "n": 36,
+    "real": 34,
+    "prev": 32.745000000000005
+   },
+   "300": {
+    "n": 36,
+    "real": 30,
+    "prev": 24.952500000000004
+   },
+   "360": {
+    "n": 36,
+    "real": 14,
+    "prev": 9.254000000000001
+   },
+   "400": {
+    "n": 36,
+    "real": 6,
+    "prev": 2.868
+   },
+   "440": {
+    "n": 36,
+    "real": 2,
+    "prev": 0.5395000000000001
+   },
+   "480": {
+    "n": 36,
+    "real": 0,
+    "prev": 0.07200000000000002
+   }
+  },
+  "com": {
+   "260": {
+    "n": 36,
+    "real": 34,
+    "prev": 31.595500000000005,
+    "semPar": 0
+   },
+   "300": {
+    "n": 36,
+    "real": 26,
+    "prev": 23.20750000000001,
+    "semPar": 0
+   },
+   "360": {
+    "n": 36,
+    "real": 14,
+    "prev": 8.300000000000002,
+    "semPar": 0
+   },
+   "400": {
+    "n": 36,
+    "real": 3,
+    "prev": 2.5725,
+    "semPar": 0
+   },
+   "440": {
+    "n": 36,
+    "real": 2,
+    "prev": 0.48950000000000016,
+    "semPar": 0
+   },
+   "480": {
+    "n": 36,
+    "real": 0,
+    "prev": 0.06200000000000003,
+    "semPar": 0
+   }
+  }
+ },
+ "texto": [
+  "Coleções testadas: 36 (2 por janela de 3 dias e meio). Só titulares, cartas sem bónus.",
+  "Alvo 260: sem regra passou 94.4 % (previsto 91.0 %); com a regra passou 94.4 % (previsto 87.8 %). A melhor equipa sem regra já tinha par em 14 % dos casos. Coleções sem par possível: 0.",
+  "Alvo 300: sem regra passou 83.3 % (previsto 69.3 %); com a regra passou 72.2 % (previsto 64.5 %). A melhor equipa sem regra já tinha par em 17 % dos casos. Coleções sem par possível: 0.",
+  "Alvo 360: sem regra passou 38.9 % (previsto 25.7 %); com a regra passou 38.9 % (previsto 23.1 %). A melhor equipa sem regra já tinha par em 33 % dos casos. Coleções sem par possível: 0.",
+  "Alvo 400: sem regra passou 16.7 % (previsto 8.0 %); com a regra passou 8.3 % (previsto 7.1 %). A melhor equipa sem regra já tinha par em 42 % dos casos. Coleções sem par possível: 0.",
+  "Alvo 440: sem regra passou 5.6 % (previsto 1.5 %); com a regra passou 5.6 % (previsto 1.4 %). A melhor equipa sem regra já tinha par em 39 % dos casos. Coleções sem par possível: 0.",
+  "Alvo 480: sem regra passou 0.0 % (previsto 0.2 %); com a regra passou 0.0 % (previsto 0.2 %). A melhor equipa sem regra já tinha par em 33 % dos casos. Coleções sem par possível: 0."
+ ]
+}
