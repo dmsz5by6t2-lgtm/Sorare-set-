@@ -1,32 +1,32 @@
 {
- "data": "2026-12-13T17:39:46.685Z",
+ "data": "2026-12-13T19:11:01.370Z",
  "res": {
   "sem regra": {
    "300": {
     "n": 425,
     "real": 207,
-    "prev": 187.32799999999997,
+    "prev": 186.13400000000016,
     "ganha": 0,
     "perde": 0
    },
    "360": {
     "n": 425,
-    "real": 69,
-    "prev": 53.18700000000005,
+    "real": 74,
+    "prev": 52.637999999999984,
     "ganha": 0,
     "perde": 0
    },
    "400": {
     "n": 425,
-    "real": 31,
-    "prev": 14.24499999999999,
+    "real": 25,
+    "prev": 14.017000000000001,
     "ganha": 0,
     "perde": 0
    },
    "440": {
     "n": 425,
-    "real": 6,
-    "prev": 2.587999999999987,
+    "real": 4,
+    "prev": 2.5009999999999875,
     "ganha": 0,
     "perde": 0
    }
@@ -35,28 +35,28 @@
    "300": {
     "n": 425,
     "real": 207,
-    "prev": 187.32799999999997,
+    "prev": 186.13400000000016,
     "ganha": 0,
     "perde": 0
    },
    "360": {
     "n": 425,
-    "real": 69,
-    "prev": 53.188000000000045,
+    "real": 74,
+    "prev": 52.634999999999984,
     "ganha": 0,
     "perde": 0
    },
    "400": {
     "n": 425,
-    "real": 31,
-    "prev": 14.24399999999999,
+    "real": 25,
+    "prev": 13.986999999999998,
     "ganha": 0,
     "perde": 0
    },
    "440": {
     "n": 425,
-    "real": 6,
-    "prev": 2.5819999999999874,
+    "real": 4,
+    "prev": 2.4929999999999874,
     "ganha": 0,
     "perde": 0
    }
@@ -65,88 +65,88 @@
    "300": {
     "n": 425,
     "real": 204,
-    "prev": 185.68699999999993,
-    "ganha": 6,
-    "perde": 9
+    "prev": 184.70000000000007,
+    "ganha": 8,
+    "perde": 11
    },
    "360": {
     "n": 425,
-    "real": 55,
-    "prev": 51.25400000000006,
-    "ganha": 4,
-    "perde": 18
+    "real": 62,
+    "prev": 50.90800000000001,
+    "ganha": 5,
+    "perde": 17
    },
    "400": {
     "n": 425,
-    "real": 22,
-    "prev": 13.253999999999985,
+    "real": 21,
+    "prev": 13.030999999999999,
     "ganha": 4,
-    "perde": 13
+    "perde": 8
    },
    "440": {
     "n": 425,
-    "real": 2,
-    "prev": 2.290999999999984,
-    "ganha": 1,
-    "perde": 5
+    "real": 3,
+    "prev": 2.210999999999989,
+    "ganha": 2,
+    "perde": 3
    }
   },
   "capitão com titular previsto de 80 % ou mais": {
    "300": {
     "n": 425,
-    "real": 206,
-    "prev": 186.74599999999995,
-    "ganha": 3,
-    "perde": 4
+    "real": 204,
+    "prev": 185.59100000000015,
+    "ganha": 4,
+    "perde": 7
    },
    "360": {
     "n": 425,
-    "real": 69,
-    "prev": 52.64800000000008,
-    "ganha": 2,
-    "perde": 2
+    "real": 67,
+    "prev": 52.24399999999998,
+    "ganha": 0,
+    "perde": 7
    },
    "400": {
     "n": 425,
-    "real": 29,
-    "prev": 14.057999999999991,
+    "real": 24,
+    "prev": 13.900999999999991,
     "ganha": 2,
-    "perde": 4
+    "perde": 3
    },
    "440": {
     "n": 425,
-    "real": 6,
-    "prev": 2.587999999999987,
-    "ganha": 1,
+    "real": 7,
+    "prev": 2.487999999999989,
+    "ganha": 4,
     "perde": 1
    }
   },
   "sem adversários": {
    "300": {
     "n": 425,
-    "real": 207,
-    "prev": 186.94899999999993,
-    "ganha": 4,
-    "perde": 4
+    "real": 210,
+    "prev": 185.75100000000015,
+    "ganha": 5,
+    "perde": 2
    },
    "360": {
     "n": 425,
-    "real": 71,
-    "prev": 53.12000000000004,
-    "ganha": 3,
-    "perde": 1
+    "real": 73,
+    "prev": 52.634,
+    "ganha": 2,
+    "perde": 3
    },
    "400": {
     "n": 425,
-    "real": 31,
-    "prev": 14.24799999999999,
-    "ganha": 0,
+    "real": 27,
+    "prev": 14.063999999999998,
+    "ganha": 2,
     "perde": 0
    },
    "440": {
     "n": 425,
-    "real": 6,
-    "prev": 2.596999999999987,
+    "real": 4,
+    "prev": 2.5179999999999882,
     "ganha": 0,
     "perde": 0
    }
@@ -154,121 +154,151 @@
   "no máximo 2 jogadores do mesmo jogo": {
    "300": {
     "n": 425,
-    "real": 209,
-    "prev": 187.19099999999992,
-    "ganha": 2,
+    "real": 208,
+    "prev": 186.04400000000015,
+    "ganha": 1,
     "perde": 0
    },
    "360": {
     "n": 425,
-    "real": 71,
-    "prev": 52.96900000000006,
-    "ganha": 4,
-    "perde": 2
+    "real": 76,
+    "prev": 52.43199999999998,
+    "ganha": 3,
+    "perde": 1
    },
    "400": {
     "n": 425,
-    "real": 31,
-    "prev": 14.08599999999999,
-    "ganha": 2,
+    "real": 24,
+    "prev": 13.896999999999997,
+    "ganha": 1,
     "perde": 2
    },
    "440": {
     "n": 425,
-    "real": 7,
-    "prev": 2.535999999999988,
+    "real": 4,
+    "prev": 2.4689999999999874,
     "ganha": 1,
-    "perde": 0
+    "perde": 1
    }
   },
   "todos de jogos diferentes": {
    "300": {
     "n": 425,
-    "real": 208,
-    "prev": 184.77299999999985,
-    "ganha": 19,
-    "perde": 18
+    "real": 215,
+    "prev": 183.85500000000016,
+    "ganha": 22,
+    "perde": 14
    },
    "360": {
     "n": 425,
-    "real": 71,
-    "prev": 50.730000000000025,
-    "ganha": 13,
-    "perde": 11
+    "real": 61,
+    "prev": 50.361,
+    "ganha": 7,
+    "perde": 20
    },
    "400": {
     "n": 425,
-    "real": 33,
-    "prev": 13.034999999999986,
-    "ganha": 10,
-    "perde": 8
+    "real": 22,
+    "prev": 12.862999999999992,
+    "ganha": 4,
+    "perde": 7
    },
    "440": {
     "n": 425,
-    "real": 2,
-    "prev": 2.2559999999999887,
-    "ganha": 0,
+    "real": 1,
+    "prev": 2.2169999999999894,
+    "ganha": 1,
     "perde": 4
    }
   },
   "mais dispersão na simulação (15 %)": {
    "300": {
     "n": 425,
-    "real": 198,
-    "prev": 192.24499999999992,
-    "ganha": 6,
-    "perde": 15
+    "real": 206,
+    "prev": 191.10799999999998,
+    "ganha": 9,
+    "perde": 10
    },
    "360": {
     "n": 425,
-    "real": 71,
-    "prev": 68.54299999999996,
-    "ganha": 17,
-    "perde": 15
+    "real": 63,
+    "prev": 68.06000000000006,
+    "ganha": 6,
+    "perde": 17
    },
    "400": {
     "n": 425,
-    "real": 26,
-    "prev": 24.229000000000013,
-    "ganha": 5,
+    "real": 23,
+    "prev": 24.089000000000016,
+    "ganha": 8,
     "perde": 10
    },
    "440": {
     "n": 425,
-    "real": 6,
-    "prev": 6.329999999999995,
-    "ganha": 2,
-    "perde": 2
+    "real": 0,
+    "prev": 6.291999999999987,
+    "ganha": 0,
+    "perde": 4
    }
   },
   "maior média, sem olhar ao alvo": {
    "300": {
     "n": 425,
-    "real": 201,
-    "prev": 184.01699999999997,
-    "ganha": 21,
-    "perde": 27
+    "real": 207,
+    "prev": 182.71100000000015,
+    "ganha": 24,
+    "perde": 24
    },
    "360": {
     "n": 425,
-    "real": 69,
-    "prev": 48.509999999999984,
-    "ganha": 20,
-    "perde": 20
+    "real": 59,
+    "prev": 47.69600000000001,
+    "ganha": 14,
+    "perde": 29
    },
    "400": {
     "n": 425,
-    "real": 26,
-    "prev": 10.815999999999988,
-    "ganha": 10,
+    "real": 25,
+    "prev": 10.520999999999983,
+    "ganha": 12,
+    "perde": 12
+   },
+   "440": {
+    "n": 425,
+    "real": 7,
+    "prev": 1.1499999999999977,
+    "ganha": 6,
+    "perde": 3
+   }
+  },
+  "correção dos favoritos (kDif)": {
+   "300": {
+    "n": 425,
+    "real": 219,
+    "prev": 204.63700000000023,
+    "ganha": 48,
+    "perde": 36
+   },
+   "360": {
+    "n": 425,
+    "real": 75,
+    "prev": 65.573,
+    "ganha": 25,
+    "perde": 24
+   },
+   "400": {
+    "n": 425,
+    "real": 22,
+    "prev": 19.37499999999998,
+    "ganha": 12,
     "perde": 15
    },
    "440": {
     "n": 425,
-    "real": 4,
-    "prev": 1.2139999999999973,
-    "ganha": 2,
-    "perde": 4
+    "real": 9,
+    "prev": 3.8539999999999877,
+    "ganha": 6,
+    "perde": 1
    }
   }
  },
@@ -277,47 +307,51 @@
   "Coleções testadas: 425. Cartas sem bónus. Para cada regra: frequência real de passar; entre parênteses, na mesma coleção, vezes em que só a regra passou contra vezes em que só a escolha sem regra passou.",
   "",
   "Alvo 300:",
-  "  sem regra: 48.7 % (previsto 44.1 %)",
-  "  todos com titular previsto de 60 % ou mais: 48.7 % (previsto 44.1 %) (0 contra 0)",
-  "  todos com titular previsto de 75 % ou mais: 48.0 % (previsto 43.7 %) (6 contra 9)",
-  "  capitão com titular previsto de 80 % ou mais: 48.5 % (previsto 43.9 %) (3 contra 4)",
-  "  sem adversários: 48.7 % (previsto 44.0 %) (4 contra 4)",
-  "  no máximo 2 jogadores do mesmo jogo: 49.2 % (previsto 44.0 %) (2 contra 0)",
-  "  todos de jogos diferentes: 48.9 % (previsto 43.5 %) (19 contra 18)",
-  "  mais dispersão na simulação (15 %): 46.6 % (previsto 45.2 %) (6 contra 15)",
-  "  maior média, sem olhar ao alvo: 47.3 % (previsto 43.3 %) (21 contra 27)",
+  "  sem regra: 48.7 % (previsto 43.8 %)",
+  "  todos com titular previsto de 60 % ou mais: 48.7 % (previsto 43.8 %) (0 contra 0)",
+  "  todos com titular previsto de 75 % ou mais: 48.0 % (previsto 43.5 %) (8 contra 11)",
+  "  capitão com titular previsto de 80 % ou mais: 48.0 % (previsto 43.7 %) (4 contra 7)",
+  "  sem adversários: 49.4 % (previsto 43.7 %) (5 contra 2)",
+  "  no máximo 2 jogadores do mesmo jogo: 48.9 % (previsto 43.8 %) (1 contra 0)",
+  "  todos de jogos diferentes: 50.6 % (previsto 43.3 %) (22 contra 14)",
+  "  mais dispersão na simulação (15 %): 48.5 % (previsto 45.0 %) (9 contra 10)",
+  "  maior média, sem olhar ao alvo: 48.7 % (previsto 43.0 %) (24 contra 24)",
+  "  correção dos favoritos (kDif): 51.5 % (previsto 48.1 %) (48 contra 36)",
   "",
   "Alvo 360:",
-  "  sem regra: 16.2 % (previsto 12.5 %)",
-  "  todos com titular previsto de 60 % ou mais: 16.2 % (previsto 12.5 %) (0 contra 0)",
-  "  todos com titular previsto de 75 % ou mais: 12.9 % (previsto 12.1 %) (4 contra 18)",
-  "  capitão com titular previsto de 80 % ou mais: 16.2 % (previsto 12.4 %) (2 contra 2)",
-  "  sem adversários: 16.7 % (previsto 12.5 %) (3 contra 1)",
-  "  no máximo 2 jogadores do mesmo jogo: 16.7 % (previsto 12.5 %) (4 contra 2)",
-  "  todos de jogos diferentes: 16.7 % (previsto 11.9 %) (13 contra 11)",
-  "  mais dispersão na simulação (15 %): 16.7 % (previsto 16.1 %) (17 contra 15)",
-  "  maior média, sem olhar ao alvo: 16.2 % (previsto 11.4 %) (20 contra 20)",
+  "  sem regra: 17.4 % (previsto 12.4 %)",
+  "  todos com titular previsto de 60 % ou mais: 17.4 % (previsto 12.4 %) (0 contra 0)",
+  "  todos com titular previsto de 75 % ou mais: 14.6 % (previsto 12.0 %) (5 contra 17)",
+  "  capitão com titular previsto de 80 % ou mais: 15.8 % (previsto 12.3 %) (0 contra 7)",
+  "  sem adversários: 17.2 % (previsto 12.4 %) (2 contra 3)",
+  "  no máximo 2 jogadores do mesmo jogo: 17.9 % (previsto 12.3 %) (3 contra 1)",
+  "  todos de jogos diferentes: 14.4 % (previsto 11.8 %) (7 contra 20)",
+  "  mais dispersão na simulação (15 %): 14.8 % (previsto 16.0 %) (6 contra 17)",
+  "  maior média, sem olhar ao alvo: 13.9 % (previsto 11.2 %) (14 contra 29)",
+  "  correção dos favoritos (kDif): 17.6 % (previsto 15.4 %) (25 contra 24)",
   "",
   "Alvo 400:",
-  "  sem regra: 7.3 % (previsto 3.4 %)",
-  "  todos com titular previsto de 60 % ou mais: 7.3 % (previsto 3.4 %) (0 contra 0)",
-  "  todos com titular previsto de 75 % ou mais: 5.2 % (previsto 3.1 %) (4 contra 13)",
-  "  capitão com titular previsto de 80 % ou mais: 6.8 % (previsto 3.3 %) (2 contra 4)",
-  "  sem adversários: 7.3 % (previsto 3.4 %) (0 contra 0)",
-  "  no máximo 2 jogadores do mesmo jogo: 7.3 % (previsto 3.3 %) (2 contra 2)",
-  "  todos de jogos diferentes: 7.8 % (previsto 3.1 %) (10 contra 8)",
-  "  mais dispersão na simulação (15 %): 6.1 % (previsto 5.7 %) (5 contra 10)",
-  "  maior média, sem olhar ao alvo: 6.1 % (previsto 2.5 %) (10 contra 15)",
+  "  sem regra: 5.9 % (previsto 3.3 %)",
+  "  todos com titular previsto de 60 % ou mais: 5.9 % (previsto 3.3 %) (0 contra 0)",
+  "  todos com titular previsto de 75 % ou mais: 4.9 % (previsto 3.1 %) (4 contra 8)",
+  "  capitão com titular previsto de 80 % ou mais: 5.6 % (previsto 3.3 %) (2 contra 3)",
+  "  sem adversários: 6.4 % (previsto 3.3 %) (2 contra 0)",
+  "  no máximo 2 jogadores do mesmo jogo: 5.6 % (previsto 3.3 %) (1 contra 2)",
+  "  todos de jogos diferentes: 5.2 % (previsto 3.0 %) (4 contra 7)",
+  "  mais dispersão na simulação (15 %): 5.4 % (previsto 5.7 %) (8 contra 10)",
+  "  maior média, sem olhar ao alvo: 5.9 % (previsto 2.5 %) (12 contra 12)",
+  "  correção dos favoritos (kDif): 5.2 % (previsto 4.6 %) (12 contra 15)",
   "",
   "Alvo 440:",
-  "  sem regra: 1.4 % (previsto 0.6 %)",
-  "  todos com titular previsto de 60 % ou mais: 1.4 % (previsto 0.6 %) (0 contra 0)",
-  "  todos com titular previsto de 75 % ou mais: 0.5 % (previsto 0.5 %) (1 contra 5)",
-  "  capitão com titular previsto de 80 % ou mais: 1.4 % (previsto 0.6 %) (1 contra 1)",
-  "  sem adversários: 1.4 % (previsto 0.6 %) (0 contra 0)",
-  "  no máximo 2 jogadores do mesmo jogo: 1.6 % (previsto 0.6 %) (1 contra 0)",
-  "  todos de jogos diferentes: 0.5 % (previsto 0.5 %) (0 contra 4)",
-  "  mais dispersão na simulação (15 %): 1.4 % (previsto 1.5 %) (2 contra 2)",
-  "  maior média, sem olhar ao alvo: 0.9 % (previsto 0.3 %) (2 contra 4)"
+  "  sem regra: 0.9 % (previsto 0.6 %)",
+  "  todos com titular previsto de 60 % ou mais: 0.9 % (previsto 0.6 %) (0 contra 0)",
+  "  todos com titular previsto de 75 % ou mais: 0.7 % (previsto 0.5 %) (2 contra 3)",
+  "  capitão com titular previsto de 80 % ou mais: 1.6 % (previsto 0.6 %) (4 contra 1)",
+  "  sem adversários: 0.9 % (previsto 0.6 %) (0 contra 0)",
+  "  no máximo 2 jogadores do mesmo jogo: 0.9 % (previsto 0.6 %) (1 contra 1)",
+  "  todos de jogos diferentes: 0.2 % (previsto 0.5 %) (1 contra 4)",
+  "  mais dispersão na simulação (15 %): 0.0 % (previsto 1.5 %) (0 contra 4)",
+  "  maior média, sem olhar ao alvo: 1.6 % (previsto 0.3 %) (6 contra 3)",
+  "  correção dos favoritos (kDif): 2.1 % (previsto 0.9 %) (6 contra 1)"
  ]
 }

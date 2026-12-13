@@ -122,7 +122,9 @@ function preverTitular(alvo, pr, th, sims, golos, ordenar) {
   const base2 = th.wProj * proj + (1 - th.wProj) * pr.mTit;
   const inc = typeof th.inclin === 'object' ? th.inclin[alvo.pos] : th.inclin;
   const extra = (alvo.europa ? th.somaEur : 0) + (alvo.ehCasa ? th.somaCasa : th.somaFora) + th.kForma * pr.sF / (pr.nF + th.nForma);
-  const alvoMedia = base2 + th.soma[alvo.pos] + inc * (proj - 50) + extra;
+  // kDif (opcional, por posicao): pontos por golo de diferenca esperada entre a equipa e o adversario (favoritos pontuam acima da previsao)
+  const kDif = th.kDif ? (th.kDif[alvo.pos] || 0) * (pr.lFor - pr.lAg) : 0;
+  const alvoMedia = base2 + th.soma[alvo.pos] + inc * (proj - 50) + extra + kDif;
   const aj = alvoMedia - piloto;
   const arr = new Float64Array(sims);
   for (let k = 0; k < sims; k++) arr[k] = um(aj, k);

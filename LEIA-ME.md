@@ -93,6 +93,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Nenhuma regra melhora de forma clara. Todos com titular de 75 % ou mais piora (360: 12,9 %, só a regra passou 4 vezes contra 18; 400: 5,2 %, 4 contra 13). Titular de 60 % ou mais, capitão com 80 % ou mais, sem adversários, no máximo 2 do mesmo jogo e todos de jogos diferentes ficam iguais dentro do ruído (diferenças de 0 a 2 casos). Mais dispersão na simulação e maior média pioram um pouco.
 - Nota de calibração: neste teste o modelo foi pessimista na cauda (360: previsto 12,5 %, real 16,2 %; 400: 3,4 contra 7,3 %), o que confirma que as equipas variam mais do que o modelo diz; mas escolher com mais dispersão não melhorou as escolhas.
 - Conclusão: a escolha pela maior probabilidade simulada, sem regras extra, é a melhor das testadas.
+- Correção dos favoritos (kDif, 13/12/2026): os resíduos mostram que jogadores de equipas favoritas pontuam acima do previsto. Testei somar à média kDif vezes (golos esperados a favor menos contra), com GR 0, DEF 1,5, MED 2,5, AV 2 (teste/modelo.js, th.kDif). Período todo (425 coleções): 300: 51,5 contra 48,7 %; 360: 17,6 contra 17,4 %; 400: 5,2 contra 5,9 %; 440: 2,1 contra 0,9 %. Validação desde 21/11 (360 coleções): 300: 47,2 contra 53,3 %; 360: 18,6 contra 21,7 % (23 contra 34); 400: 6,9 contra 6,1 % (13 contra 10); 440: 1,4 contra 0,6 %. Não melhora nos níveis 3 e 4 de forma consistente: não aplicada.
 
 ## Análise do dia 12/12/2026 (teste/dia.js)
 - 21 jogos, 1279 jogadores com previsão do Sorare, 461 titulares.
@@ -170,6 +171,13 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 ## Uso
 - Pode trocar jogadores até começar o primeiro jogo da equipa. Correr de novo cerca de 1 hora antes desse jogo, com os onzes conhecidos.
 - Memória no localStorage: histórico 12 horas (sao-hist:slug), odds 1 hora (sao-jogos).
+
+## Jogos com mais potencial e alertas (13/12/2026, teste/potencial.js)
+- Uso: NODE_USE_ENV_PROXY=1 node teste/potencial.js [AAAA-MM-DD]; sem dia, usa o de hoje em Lisboa. Só API pública sem autenticação, ao ritmo de teste/api.js; guarda o progresso em dados/potencial-DIA.json (fora do git).
+- Pede o próximo jogo de cada clube das 5 ligas (salta clubes já encontrados), depois as odds e as projeções do Sorare de cada jogo do dia.
+- Potencial = média das 5 melhores projeções do Sorare no jogo. Mostra também golos esperados (das odds de baliza inviolada) e os 3 jogadores com melhor projeção.
+- Propõe alertas 50 minutos antes dos 4 melhores jogos (TOPO), agrupados por hora de início.
+- Tarefa agendada "Jogos com mais potencial do dia": todos os dias às 8:38 de Lisboa, numa sessão nova, corre o script, envia a lista por notificação e cria uma tarefa única "Alerta onzes DIA HH:MM" para cada alerta, sem duplicar. Cada alerta só lembra de confirmar os onzes e correr o otimizador: os onzes não se leem na API sem autenticação.
 
 ## Próximos passos
 1. Feito: teste em Node, revalidação e nova afinação (5.2), registo de previsões, teste de equipas e versão 5.3.

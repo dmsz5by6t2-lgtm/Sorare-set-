@@ -21,6 +21,7 @@ const ALVOS = [300, 360, 400, 440];
 const MULT = +(process.env.MULT || 1); // tamanho das colecoes (multiplica 8 GR, 15 DEF, 15 MED, 12 AV)
 const TAM = { Goalkeeper: 8 * MULT, Defender: 15 * MULT, Midfielder: 15 * MULT, Forward: 12 * MULT };
 const th = M.PARAM_V58;
+const th2 = Object.assign({}, th, { kDif: JSON.parse(process.env.KDIF || '{"Goalkeeper":0,"Defender":1.5,"Midfielder":2.5,"Forward":2}') });
 const W = [-4.92, -0.37, 3.21, 0.19, 1.04, 0.72, 2.10];
 
 function pHist(ant) {
@@ -45,6 +46,7 @@ const REGRAS = {
   'todos de jogos diferentes': { equipa: (eq) => new Set(eq.map((a) => a.id)).size === 5 },
   'mais dispersão na simulação (15 %)': { disp: 1.15 },
   'maior média, sem olhar ao alvo': { media: true },
+  'correção dos favoritos (kDif)': { modelo2: true },
 };
 
 function principal() {
@@ -85,8 +87,10 @@ function principal() {
 
   const res = {}; Object.keys(REGRAS).forEach((r) => { res[r] = {}; ALVOS.forEach((T) => { res[r][T] = { n: 0, real: 0, prev: 0, ganha: 0, perde: 0 }; }); });
   let colecoes = 0;
+  const desde = process.env.DESDE ? new Date(process.env.DESDE).getTime() : 0; // so janelas a partir desta data (validacao)
   for (const k of Object.keys(janelas)) {
     const l = janelas[k];
+    if (l[0].t < desde) continue;
     const porPos = {}; l.forEach((a) => (porPos[a.pos] = porPos[a.pos] || []).push(a));
     if (Object.keys(TAM).some((p) => !porPos[p] || porPos[p].length < TAM[p] * 2)) continue;
     const golosJogo = {};
@@ -103,10 +107,16 @@ function principal() {
       let m = 0, m2 = 0;
       for (let i = 0; i < SIMS; i++) {
         const u = M.rnd();
+        if (!a.tm) a.tm = new Uint8Array(SIMS);
+        a.tm[i] = u < a.p ? 1 : 0;
         const v = u < a.p ? tit[i] : (u < a.p + (1 - a.p) * pEntra ? Math.max(0, ptsSup + 10 * M.normal()) : 0);
         arr[i] = v; m += v; m2 += v * v;
       }
       m /= SIMS; a.sim = arr; a.mb = m; a.vb = m2 / SIMS - m * m;
+      const tit2 = M.preverTitular(a, a.pr, th2, SIMS, a.ehCasa ? { m: g.gC, s: g.gF } : { m: g.gF, s: g.gC }, false);
+      const arr2 = new Float32Array(SIMS); let n2 = 0, n22 = 0;
+      for (let i = 0; i < SIMS; i++) { const v = a.tm[i] ? tit2[i] : arr[i]; arr2[i] = v; n2 += v; n22 += v * v; }
+      n2 /= SIMS; a.sim2 = arr2; a.mb2 = n2; a.vb2 = n22 / SIMS - n2 * n2;
     }
     for (let c = 0; c < COLECOES; c++) {
       colecoes++;
@@ -114,10 +124,11 @@ function principal() {
       for (const T of ALVOS) {
         const passou = {};
         for (const [nome, R] of Object.entries(REGRAS)) {
+          col.forEach((a) => { a.S = R.modelo2 ? a.sim2 : a.sim; a.MB = R.modelo2 ? a.mb2 : a.mb; a.VB = R.modelo2 ? a.vb2 : a.vb; });
           const colR = R.carta ? col.filter(R.carta) : col;
           const top = (pos, n) => {
             const x = colR.filter((a) => a.pos === pos);
-            const a1 = x.slice().sort((p, q) => q.mb - p.mb).slice(0, n), a2 = x.slice().sort((p, q) => (q.mb + Math.sqrt(q.vb)) - (p.mb + Math.sqrt(p.vb))).slice(0, n);
+            const a1 = x.slice().sort((p, q) => q.MB - p.MB).slice(0, n), a2 = x.slice().sort((p, q) => (q.MB + Math.sqrt(q.VB)) - (p.MB + Math.sqrt(p.VB))).slice(0, n);
             return Array.from(new Set(a1.concat(a2)));
           };
           const G = top('Goalkeeper', 3), D = top('Defender', 5), Mm = top('Midfielder', 5), F = top('Forward', 5), X = Array.from(new Set(D.concat(Mm, F)));
@@ -127,11 +138,11 @@ function principal() {
             if (x === d || x === m || x === f) continue;
             const eq = [g, d, m, f, x];
             if (R.equipa && !R.equipa(eq)) continue;
-            let mu = 0, va = 0; eq.forEach((a) => { mu += a.mb; va += a.vb; });
+            let mu = 0, va = 0; eq.forEach((a) => { mu += a.MB; va += a.VB; });
             for (let cap = 0; cap < 5; cap++) {
               const c2 = eq[cap];
               if (R.capitao && !R.capitao(c2)) continue;
-              const m2 = mu + 0.5 * c2.mb, v2 = va + 1.25 * c2.vb;
+              const m2 = mu + 0.5 * c2.MB, v2 = va + 1.25 * c2.VB;
               cand.push({ eq, cap, p: R.media ? m2 : 1 - normCdf((T - m2) / Math.sqrt(v2 * 1.15 * (R.disp || 1) * (R.disp || 1))) });
             }
           }
@@ -140,7 +151,7 @@ function principal() {
           let melhor = null;
           for (const c3 of cand) {
             const tot = new Float32Array(SIMS); let mt = 0;
-            for (let i = 0; i < SIMS; i++) { let t = 0; for (let j = 0; j < 5; j++) t += c3.eq[j].sim[i] * (j === c3.cap ? 1.5 : 1); tot[i] = t; mt += t; }
+            for (let i = 0; i < SIMS; i++) { let t = 0; for (let j = 0; j < 5; j++) t += c3.eq[j].S[i] * (j === c3.cap ? 1.5 : 1); tot[i] = t; mt += t; }
             mt /= SIMS;
             const dsp = R.disp || 1; let ok = 0;
             for (let i = 0; i < SIMS; i++) if (mt + dsp * (tot[i] - mt) >= T) ok++;
