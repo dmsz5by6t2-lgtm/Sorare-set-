@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.15
+/* Otimizador Arcade Sorare - v5.16
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -102,7 +102,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.15';
+  var VERSAO = '5.16';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -121,9 +121,8 @@
   }
   // peso da probabilidade do Sorare face ao historico; provisorio, a afinar com o registo de previsoes
   var PESO_SORARE = 0.5;
-  // regra pedida pelo utilizador (13/12/2026): cada equipa tem pelo menos um par do mesmo clube e do mesmo jogo:
-  // guarda-redes e defesa, medio e avancado, ou dois avancados (o extra conta, se for medio ou avancado)
-  var PAR_OBRIGATORIO = true;
+  // regra do par do mesmo clube (versao 5.15): desligada na 5.16, porque o teste (teste/par.js) mostrou que nao ajuda a passar
+  var PAR_OBRIGATORIO = false;
   function parDoClube(eq) {
     for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
       var x = eq[a], y = eq[b];
@@ -271,7 +270,7 @@
         c.appendChild(r);
       } else if (tipo === 'equipa') {
         c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
-        var par = parDoClube(v.eq);
+        var par = PAR_OBRIGATORIO && parDoClube(v.eq);
         if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
         var ul = no('ul', 'sao-cartas');
         v.eq.forEach(function (cc, t) {

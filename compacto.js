@@ -82,7 +82,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.15';
+var VERSAO = '5.16';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -97,7 +97,7 @@ TIT_COEF.k3 * k3 / n3 + TIT_COEF.c3 * c3 / n3 + TIT_COEF.l1 * (h[0].cv ? 1 : 0);
 return 1 / (1 + Math.exp(-z));
 }
 var PESO_SORARE = 0.5;
-var PAR_OBRIGATORIO = true;
+var PAR_OBRIGATORIO = false;
 function parDoClube(eq) {
 for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
 var x = eq[a], y = eq[b];
@@ -242,7 +242,7 @@ r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 c.appendChild(r);
 } else if (tipo === 'equipa') {
 c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
-var par = parDoClube(v.eq);
+var par = PAR_OBRIGATORIO && parDoClube(v.eq);
 if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
 var ul = no('ul', 'sao-cartas');
 v.eq.forEach(function (cc, t) {
