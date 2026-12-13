@@ -46,6 +46,16 @@ li{color:var(--muted)}
 <textarea id="codigo" readonly>__BOOKMARKLET__</textarea>
 </section>
 
+<section class="card" aria-labelledby="t-auto">
+<h2 id="t-auto" style="margin-top:0">Alternativa em teste: marcador que se atualiza sozinho</h2>
+<p>Em vez do código completo, este marcador pequeno vai buscar ao GitHub, de cada vez que o abres, a última versão publicada do otimizador. Assim não precisas de o copiar outra vez quando sai uma versão nova. Cria-o da mesma forma, no passo 2, com outro nome, por exemplo Otimizador Arcade automático.</p>
+<p>Está em teste: o site do Sorare pode não deixar carregar código de outro endereço. Se não funcionar, aparece um aviso a dizer porquê, e continuas a usar o marcador normal. Ao abrir, o painel mostra no topo a versão que correu.</p>
+<button id="copiar-auto" type="button">Copiar código do marcador automático</button>
+<p id="estado-auto" role="status" aria-live="polite"></p>
+<label for="codigo-auto">Código do marcador automático, caso a cópia automática falhe.</label>
+<textarea id="codigo-auto" readonly>__CARREGADOR__</textarea>
+</section>
+
 <section class="card" aria-labelledby="t-marcador">
 <h2 id="t-marcador" style="margin-top:0">2. Criar o marcador no Chrome</h2>
 <ol>
@@ -85,17 +95,21 @@ li{color:var(--muted)}
 <p>Memória de dados: o histórico de cada jogador fica guardado no teu browser durante 12 horas, e as odds dos jogos durante 1 hora. Assim, correr o otimizador outra vez é mais rápido. O Sorare bloqueia temporariamente quem faz muitos pedidos seguidos. Se isso acontecer, aparece um aviso no painel. Espera uns 10 minutos e volta a correr.</p>
 <p>Suplentes: para cada jogador, o otimizador mede quantas vezes entrou quando não foi titular e quantos pontos fez nesses jogos.</p>
 <p>O bónus de capitão, de 50 %, soma-se ao bónus da carta.</p>
-<p>O otimizador só lê dados: as tuas cartas através da própria página do Sorare, e o histórico de pontuações através dos dados públicos do Sorare. Não envia nada para fora do Sorare e não mexe na tua conta.</p>
+<p>O otimizador só lê dados: as tuas cartas através da própria página do Sorare, e o histórico de pontuações através dos dados públicos do Sorare. Não envia nada para fora do Sorare e não mexe na tua conta. O marcador automático também descarrega o código do otimizador do GitHub, sem enviar nada.</p>
 <p>Se o Sorare mudar o site, o otimizador pode deixar de funcionar. Nesse caso, aparece uma mensagem a dizer que não encontrou o compositor ou os dados.</p>
 </section>
 </main>
 <script>
 {
 const b = document.getElementById('copiar'), t = document.getElementById('codigo'), e = document.getElementById('estado');
-b.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(t.value); e.textContent = 'Código copiado. Segue o passo 2.'; }
-  catch (err) { t.focus(); t.select(); e.textContent = 'Não consegui copiar automaticamente. O código está selecionado na caixa de texto: copia com Command C.'; }
-});
+function copiar(b, t, e) {
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(t.value); e.textContent = 'Código copiado. Segue o passo 2.'; }
+    catch (err) { t.focus(); t.select(); e.textContent = 'Não consegui copiar automaticamente. O código está selecionado na caixa de texto: copia com Command C.'; }
+  });
+}
+copiar(b, t, e);
+copiar(document.getElementById('copiar-auto'), document.getElementById('codigo-auto'), document.getElementById('estado-auto'));
 }
 </script>
 </body>

@@ -1,5 +1,7 @@
 # Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.14)
 
+- Marcador automático (13/12/2026): ver carregador.js. Testado num navegador com uma página falsa do Sorare em três casos: sem restrições (corre a versão do GitHub), com o código de fora bloqueado (mostra o aviso) e com eval bloqueado mas jsDelivr permitido (corre pela alternativa). Falta testar no Sorare verdadeiro, no Mac.
+
 - Versão 5.14 (13/12/2026): só aspeto do painel. Os valores das linhas de cada carta voltaram a ser visíveis (antes ficavam escondidos por falta de espaço), "Na equipa" em destaque, sugestão de capitão em caixa, notas e avisos em caixa, probabilidade de cada opção em etiqueta, barra de probabilidade no resumo (escondida do VoiceOver), cartas em grelha que se ajusta à largura e alvos de toque de 44 pixels. Estrutura, títulos, ordem e textos lidos pelo VoiceOver iguais (verificado na árvore de acessibilidade). Contraste de todas as cores acima de 7 para 1 (nível AAA). Com alto contraste do sistema, as caixas ganham contorno.
 
 - Versão 5.13 (12/12/2026): correção da pré-seleção. Numa corrida real, um titular confirmado com projeção 58 ficou fora do corte de 36 por posição porque a probabilidade de titularidade ainda estava desatualizada nos dados lidos. Agora as cartas repetidas do mesmo jogador e jogo contam uma só vez (fica a de maior bónus), o limite sobe para 60 por posição (30 guarda-redes) e jogadores com projeção ≥ 55 entram sempre na simulação.
@@ -13,7 +15,8 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 ## Ficheiros (repositório GitHub Sorare-set-, cópia de Documentos/sorare-arcade)
 - otimizador-arcade.js: código fonte do otimizador. É o único que se edita.
 - modelo-pagina.html: página de instalação, com o marcador nos sítios __BOOKMARKLET__.
-- construir.js: node construir.js gera compacto.js, bookmarklet.txt e index.html a partir dos dois anteriores.
+- construir.js: node construir.js gera compacto.js, bookmarklet.txt, bookmarklet-auto.txt e index.html a partir dos anteriores.
+- carregador.js: marcador que se atualiza sozinho (em teste). De cada vez que é aberto, descarrega compacto.js do ramo main do GitHub (raw.githubusercontent.com, que permite pedidos de qualquer site) e corre-o. Se o Sorare bloquear, tenta o mesmo ficheiro pelo jsDelivr (pode ter até 12 horas de atraso; não verificado daqui, a rede deste ambiente não o permite) e, se falhar, mostra um aviso para usar o marcador normal. Importante: o compacto.js do ramo main tem de estar sempre construído e funcional, porque passa a correr logo na página do Sorare.
 - teste/api.js: cliente da API pública, sem autenticação, com ritmo controlado (1 pedido a cada 2,3 segundos, no máximo 120 em 5 minutos; se a API recusar, espera 10 minutos e retoma).
 - teste/recolher.js: node teste/recolher.js recolhe os jogos terminados das 5 grandes ligas (e das taças europeias desses clubes) desde 1 de agosto. Guarda dados/clubes.json, dados/lista-jogos.json e um ficheiro por jogo em dados/jogos. Se parar, volta a correr e retoma onde ficou.
 - teste/modelo.js: cópia fiel do modelo de titular do otimizador, com os parâmetros abertos para o teste.
