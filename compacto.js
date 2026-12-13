@@ -25,58 +25,63 @@ if (k === 0) return 35;
 return Math.min(100, 60 + 10 * (k - 1));
 }
 var CSS = [
-'#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(820px,96vw);overflow:auto;',
-'background:radial-gradient(120% 60% at 80% 0%,#2a2163 0%,#16123a 45%,#0e0b26 100%);color:#efe9ff;',
-'font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;border:1px solid #3b3270;border-radius:18px;',
-'box-shadow:0 24px 60px rgba(5,3,20,.6);padding:0 22px 24px;box-sizing:border-box}',
+'#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(880px,96vw);overflow:auto;',
+'background:#100c2b;background-image:radial-gradient(90% 50% at 85% 0%,rgba(122,92,255,.28) 0%,rgba(16,12,43,0) 70%),radial-gradient(70% 40% at 0% 100%,rgba(232,197,122,.10) 0%,rgba(16,12,43,0) 70%);color:#f1ecff;',
+'font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;border:1px solid #3d3478;border-radius:20px;',
+'box-shadow:0 30px 80px rgba(4,2,18,.65),inset 0 1px 0 rgba(255,255,255,.06);padding:0 24px 28px;box-sizing:border-box;-webkit-font-smoothing:antialiased}',
 '#sao-painel *{box-sizing:border-box}',
-'#sao-painel .sao-topo{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;',
-'padding:16px 0 12px;background:linear-gradient(#1b1647 70%,rgba(27,22,71,0));z-index:1}',
-'#sao-painel .sao-marca{font:600 19px/1.2 "Avenir Next",-apple-system,sans-serif;letter-spacing:.01em}',
-'#sao-painel .sao-marca span{color:#e8c57a}',
-'#sao-painel button{font:600 15px/1 -apple-system,sans-serif;color:#efe9ff;background:#2b2460;border:1px solid #4a3f8f;',
-'border-radius:10px;padding:10px 14px;min-height:40px;cursor:pointer}',
-'#sao-painel button:focus-visible,#sao-painel summary:focus-visible{outline:3px solid #e8c57a;outline-offset:3px}',
+'#sao-painel .sao-topo{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -24px;',
+'padding:14px 24px;background:rgba(16,12,43,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #2c2560;z-index:2}',
+'#sao-painel .sao-marca{font:700 18px/1.2 "Avenir Next",-apple-system,sans-serif;letter-spacing:.01em;display:flex;align-items:center;gap:8px}',
+'#sao-painel .sao-marca span{color:#1b1440;background:linear-gradient(135deg,#f3d58f,#d9a94e);padding:3px 9px;border-radius:999px;font-size:13px}',
+'#sao-painel button{font:600 15px/1 -apple-system,sans-serif;color:#f1ecff;background:#2a2360;border:1px solid #574bb0;',
+'border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}',
+'#sao-painel button:hover{background:#352c78}',
+'#sao-painel button:focus-visible,#sao-painel summary:focus-visible{outline:3px solid #f3d58f;outline-offset:3px}',
 '#sao-painel h2:focus{outline:none}',
-'#sao-painel h2{font:600 19px/1.25 "Avenir Next",-apple-system,sans-serif;margin:28px 0 4px;color:#fff}',
-'#sao-painel h3{font:600 16px/1.3 "Avenir Next",-apple-system,sans-serif;margin:20px 0 4px;color:#d9d0ff}',
-'#sao-painel p{margin:0 0 8px;color:#cfc7ef;max-width:62ch}',
-'#sao-painel .sao-estado{padding:40px 0;font-size:17px;color:#d9d0ff}',
-'#sao-painel .sao-resumo{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:center;margin-top:6px;',
-'padding:20px;border-radius:16px;background:rgba(232,197,122,.07);border:1px solid rgba(232,197,122,.35)}',
-'#sao-painel .sao-grande{font:700 56px/1 "Avenir Next",-apple-system,sans-serif;color:#e8c57a;font-variant-numeric:tabular-nums}',
-'#sao-painel .sao-grande small{font-size:28px;margin-left:2px}',
-'#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:18px}',
+'#sao-painel h2{font:700 20px/1.25 "Avenir Next",-apple-system,sans-serif;margin:34px 0 8px;color:#fff;padding-top:22px;border-top:1px solid #2c2560}',
+'#sao-painel h3{font:600 15px/1.45 -apple-system,sans-serif;margin:14px 0 6px;color:#fff}',
+'#sao-painel h3.sao-cap{background:rgba(243,213,143,.09);border:1px solid rgba(243,213,143,.35);border-left:4px solid #f3d58f;border-radius:12px;padding:10px 14px}',
+'#sao-painel p{margin:0 0 10px;color:#d6cff2;max-width:68ch}',
+'#sao-painel p.sao-nota{background:rgba(255,196,92,.08);border:1px solid rgba(255,196,92,.35);border-radius:12px;padding:10px 14px;color:#ffe2ae;max-width:none}',
+'#sao-painel .sao-estado{padding:48px 0;font-size:17px;color:#e2dbff}',
+'#sao-painel .sao-resumo{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:center;margin-top:18px;',
+'padding:22px 22px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(243,213,143,.13),rgba(122,92,255,.10));border:1px solid rgba(243,213,143,.4)}',
+'#sao-painel .sao-grande{font:800 60px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
+'#sao-painel .sao-grande small{font-size:28px;margin-left:2px;font-weight:700}',
+'#sao-painel .sao-barra{grid-column:1/-1;height:8px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}',
+'#sao-painel .sao-barra i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#d9a94e,#f3d58f)}',
+'#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:19px;padding:0;border:0}',
 '#sao-painel .sao-resumo p{margin:0}',
-'#sao-painel .sao-vidas{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}',
-'#sao-painel .sao-vidas div{background:rgba(20,16,52,.7);border-radius:12px;padding:12px 14px}',
-'#sao-painel .sao-vidas b{display:block;font:700 26px/1.1 "Avenir Next",-apple-system,sans-serif;color:#fff}',
-'#sao-painel .sao-vidas span{font-size:14px;color:#b9b0e0}',
-'#sao-painel .sao-conselho{grid-column:1/-1;margin-top:12px;color:#fff;font-weight:500}',
-'#sao-painel .sao-linha{color:#e8c57a;font-weight:600}',
-'#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}',
-'#sao-painel li.sao-carta{background:#1f1a45;border:1px solid #352d6e;border-radius:12px;padding:6px 6px 8px;font-size:12px;line-height:1.3;color:#c9c1ea;min-width:0;overflow-wrap:anywhere}',
-'#sao-painel li.sao-carta.cap{border-color:#e8c57a;box-shadow:0 0 0 1px #e8c57a,0 8px 24px rgba(232,197,122,.18)}',
-'#sao-painel .sao-foto{position:relative;margin-bottom:8px}',
-'#sao-painel li.sao-carta img{display:block;width:100%;aspect-ratio:771/1248;object-fit:contain;border-radius:9px}',
-'#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:4px 6px;border-radius:999px}',
-'#sao-painel .sao-etq.bonus{right:4px;background:#e8c57a;color:#1b1440}',
-'#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#e8c57a;border:1px solid #e8c57a}',
+'#sao-painel .sao-conselho{grid-column:1/-1;margin-top:4px;color:#fff;font-weight:500;max-width:none}',
+'#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}',
+'#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}',
+'#sao-painel li.sao-carta{display:flex;flex-direction:column;background:linear-gradient(180deg,#221c4f,#1a1540);border:1px solid #3a3175;border-radius:14px;padding:8px 8px 10px;font-size:12.5px;line-height:1.35;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
+'#sao-painel li.sao-carta.cap{border-color:#f3d58f;box-shadow:0 0 0 1px #f3d58f,0 10px 28px rgba(243,213,143,.20)}',
+'#sao-painel .sao-foto{position:relative;margin-bottom:8px;min-height:30px}',
+'#sao-painel li.sao-carta img{display:block;width:100%;aspect-ratio:771/1248;object-fit:contain;border-radius:10px}',
+'#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:5px 7px;border-radius:999px}',
+'#sao-painel .sao-etq.bonus{right:4px;background:#f3d58f;color:#1b1440}',
+'#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#f3d58f;border:1px solid #f3d58f}',
 '#sao-painel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
-'#sao-painel .sao-jogo{color:#b9b0e0;margin-bottom:6px}',
-'#sao-painel .sao-aviso{color:#ffd27a;font-size:13px;margin:6px 0 0}',
-'#sao-painel dl{margin:0;display:grid;gap:3px}',
-'#sao-painel dl div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px;border-top:1px solid #2f2863;padding-top:3px}',
-'#sao-painel dt{color:#a99fd6}',
-'#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}',
-'#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:13px;line-height:1.2}',
-'#sao-painel li.sao-carta .papel{display:block;color:#e8c57a;font-weight:600;margin:2px 0 4px}',
+'#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:14px;line-height:1.25}',
+'#sao-painel li.sao-carta .papel{display:block;color:#f3d58f;font-weight:600;margin:2px 0 4px}',
 '#sao-painel li.sao-carta span{display:block}',
-'#sao-painel details{margin-top:28px;border-top:1px solid #352d6e;padding-top:14px}',
-'#sao-painel summary{cursor:pointer;font-weight:600;color:#d9d0ff}',
-'@media (max-width:520px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-vidas{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}}'
+'#sao-painel .sao-jogo{color:#bdb3e6;margin-bottom:8px}',
+'#sao-painel .sao-aviso{color:#ffe2ae;background:rgba(255,196,92,.10);border-radius:8px;padding:6px 8px;font-size:12px;margin:0 0 8px}',
+'#sao-painel dl{margin:auto 0 0;display:grid;gap:0}',
+'#sao-painel dl div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px;border-top:1px solid #322a68;padding:4px 0}',
+'#sao-painel dl div.longo{grid-template-columns:1fr}',
+'#sao-painel dl div.longo dd{text-align:left;font-weight:500;font-size:12px}',
+'#sao-painel dt{color:#b8aee3}',
+'#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}',
+'#sao-painel dl div.destaque dd{color:#f3d58f;font-size:17px;font-weight:800}',
+'#sao-painel details{margin-top:30px;border-top:1px solid #2c2560;padding-top:16px}',
+'#sao-painel summary{cursor:pointer;font-weight:600;color:#e2dbff;min-height:44px;display:flex;align-items:center}',
+'@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
+'@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.13';
+var VERSAO = '5.14';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -162,12 +167,12 @@ if (b) pp.appendChild(no('span', 'sr', ', bónus de ' + b + ' %'));
 li.appendChild(pp);
 li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
 var dl = no('dl');
-function linha(rotulo, valor) { var d = no('div'); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
+function linha(rotulo, valor, classe) { var d = no('div', classe); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
 linha('Bónus', b ? '+' + b + ' %' : 'sem bónus');
 linha('Se titular', String(Math.round(c.m.mu)));
-linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))));
+linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))), 'destaque');
 linha('Titular', pct(c.m.pTit));
-if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'convocado em ' + c.m.nConvH + ', jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH);
+if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'convocado em ' + c.m.nConvH + ', jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH, 'longo');
 if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
 li.appendChild(no('p', 'sao-aviso', 'Atenção: o Sorare dá ' + pct(c.m.pSorare) + ' de ser titular, mas pelo histórico dos últimos ' + c.m.nH + ' jogos (titular em ' + c.m.nTitH + ', convocado em ' + c.m.nConvH + ') a probabilidade é ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
 if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
@@ -216,10 +221,16 @@ txt.appendChild(h);
 txt.appendChild(no('p', '', 'Melhor equipa, ' + v.quando + ': ' + pct(v.p) + ' de probabilidade de passar. Pontuação média esperada: ' + v.media + '.'));
 r.appendChild(grande);
 r.appendChild(txt);
+var barra = no('div', 'sao-barra');
+barra.setAttribute('aria-hidden', 'true');
+var enche = no('i');
+enche.style.width = Math.max(2, Math.round(v.p * 100)) + '%';
+barra.appendChild(enche);
+r.appendChild(barra);
 r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 c.appendChild(r);
 } else if (tipo === 'equipa') {
-c.appendChild(no('h3', '', textoCapitao(v.eq, v.cap)));
+c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
 var ul = no('ul', 'sao-cartas');
 v.eq.forEach(function (cc, t) {
 ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
@@ -260,7 +271,7 @@ d.appendChild(no('summary', '', 'Como é feito o cálculo'));
 d.appendChild(no('p', '', v));
 c.appendChild(d);
 } else {
-c.appendChild(no(tipo, '', v));
+c.appendChild(no(tipo, tipo === 'p' && /^(Aviso|Nota)/.test(v) ? 'sao-nota' : '', v));
 }
 });
 var t = c.querySelector('h2');

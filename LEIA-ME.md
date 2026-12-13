@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.13)
+# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.14)
+
+- Versão 5.14 (13/12/2026): só aspeto do painel. Os valores das linhas de cada carta voltaram a ser visíveis (antes ficavam escondidos por falta de espaço), "Na equipa" em destaque, sugestão de capitão em caixa, notas e avisos em caixa, probabilidade de cada opção em etiqueta, barra de probabilidade no resumo (escondida do VoiceOver), cartas em grelha que se ajusta à largura e alvos de toque de 44 pixels. Estrutura, títulos, ordem e textos lidos pelo VoiceOver iguais (verificado na árvore de acessibilidade). Contraste de todas as cores acima de 7 para 1 (nível AAA). Com alto contraste do sistema, as caixas ganham contorno.
 
 - Versão 5.13 (12/12/2026): correção da pré-seleção. Numa corrida real, um titular confirmado com projeção 58 ficou fora do corte de 36 por posição porque a probabilidade de titularidade ainda estava desatualizada nos dados lidos. Agora as cartas repetidas do mesmo jogador e jogo contam uma só vez (fica a de maior bónus), o limite sobe para 60 por posição (30 guarda-redes) e jogadores com projeção ≥ 55 entram sempre na simulação.
 
