@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.14)
+# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.15)
+
+- Versão 5.15 (13/12/2026): regra pedida pelo utilizador, cada equipa tem pelo menos um par do mesmo clube e do mesmo jogo: guarda-redes e defesa, médio e avançado, ou dois avançados (o extra conta quando é médio ou avançado). Dois defesas ou dois médios do mesmo clube não contam. Constante PAR_OBRIGATORIO no código (true). A procura parte dos 15 melhores pares de cada tipo (soma do contributo médio com bónus) e preenche os outros 3 lugares com as listas dos melhores; aplica-se às 3 opções e às vidas do plano. O painel diz qual é o par em cada equipa; se não houver par possível, diz isso. Testado com cartas fictícias (com pares, sem pares possíveis e com 40 cartas por posição, cerca de 10 segundos). A regra reduz a probabilidade de passar quando a melhor equipa não tinha par; não foi medido quanto.
 
 - Marcador automático (13/12/2026): ver carregador.js. Testado num navegador com uma página falsa do Sorare em três casos: sem restrições (corre a versão do GitHub), com o código de fora bloqueado (mostra o aviso) e com eval bloqueado mas jsDelivr permitido (corre pela alternativa). Falta testar no Sorare verdadeiro, no Mac.
 

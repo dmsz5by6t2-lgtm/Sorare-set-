@@ -54,6 +54,7 @@ var CSS = [
 '#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:19px;padding:0;border:0}',
 '#sao-painel .sao-resumo p{margin:0}',
 '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:4px;color:#fff;font-weight:500;max-width:none}',
+'#sao-painel p.sao-par{color:#e2dbff;font-weight:500;margin:0 0 6px}',
 '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}',
 '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}',
 '#sao-painel li.sao-carta{display:flex;flex-direction:column;background:linear-gradient(180deg,#221c4f,#1a1540);border:1px solid #3a3175;border-radius:14px;padding:8px 8px 10px;font-size:12.5px;line-height:1.35;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
@@ -81,7 +82,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.14';
+var VERSAO = '5.15';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -96,6 +97,16 @@ TIT_COEF.k3 * k3 / n3 + TIT_COEF.c3 * c3 / n3 + TIT_COEF.l1 * (h[0].cv ? 1 : 0);
 return 1 / (1 + Math.exp(-z));
 }
 var PESO_SORARE = 0.5;
+var PAR_OBRIGATORIO = true;
+function parDoClube(eq) {
+for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
+var x = eq[a], y = eq[b];
+if (x.g.id !== y.g.id || x.g.eq !== y.g.eq) continue;
+var ps = [x.pos, y.pos].sort().join('+');
+if (ps === 'Defender+Goalkeeper' || ps === 'Forward+Midfielder' || ps === 'Forward+Forward') return [x, y];
+}
+return null;
+}
 function painel() {
 var st = document.getElementById('sao-estilo');
 if (!st) { st = document.createElement('style'); st.id = 'sao-estilo'; document.head.appendChild(st); }
@@ -231,6 +242,8 @@ r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 c.appendChild(r);
 } else if (tipo === 'equipa') {
 c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
+var par = parDoClube(v.eq);
+if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
 var ul = no('ul', 'sao-cartas');
 v.eq.forEach(function (cc, t) {
 ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
@@ -555,6 +568,7 @@ c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, 
 pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
 });
 function otimizar(horas, excluir, cobertos) {
+otimizar.semPar = false;
 var lim = agora + horas * 3600000;
 var pool = escolhidas.filter(function (c) { return c.g.data.getTime() < lim && !excluir[c.carta]; });
 function top(pos, k) {
@@ -567,7 +581,25 @@ var G = top('Goalkeeper', 4), D = top('Defender', 7), M = top('Midfielder', 7), 
 if (!G.length || !D.length || !M.length || !F.length) return null;
 var X = Array.from(new Set(D.concat(M, F)));
 var cand = [], limiar = 0, vistos = {};
-G.forEach(function (g) { D.forEach(function (d) { M.forEach(function (m) { F.forEach(function (f) { X.forEach(function (x) {
+var tentativas = [];
+if (PAR_OBRIGATORIO) {
+var valor = function (c) { return c.mb * c.bonus; };
+var pares = function (posA, posB, mesmo) {
+var la = pool.filter(function (c) { return c.pos === posA; }), lb = pool.filter(function (c) { return c.pos === posB; }), r = [];
+la.forEach(function (a) { lb.forEach(function (b) {
+if (a.slug === b.slug || a.g.id !== b.g.id || a.g.eq !== b.g.eq) return;
+if (mesmo && a.carta >= b.carta) return;
+r.push([a, b]);
+}); });
+return r.sort(function (p1, p2) { return valor(p2[0]) + valor(p2[1]) - valor(p1[0]) - valor(p1[1]); }).slice(0, 15);
+};
+pares('Goalkeeper', 'Defender').forEach(function (pr) { tentativas.push([[pr[0]], [pr[1]], M, F, X]); });
+pares('Midfielder', 'Forward').forEach(function (pr) { tentativas.push([G, D, [pr[0]], [pr[1]], X]); });
+pares('Forward', 'Forward', true).forEach(function (pr) { tentativas.push([G, D, M, [pr[0]], [pr[1]]]); });
+if (!tentativas.length) { otimizar.semPar = true; return null; }
+} else tentativas.push([G, D, M, F, X]);
+tentativas.forEach(function (lst) {
+lst[0].forEach(function (g) { lst[1].forEach(function (d) { lst[2].forEach(function (m) { lst[3].forEach(function (f) { lst[4].forEach(function (x) {
 var eq = [g, d, m, f, x];
 var sl = {};
 for (var t = 0; t < 5; t++) { if (sl[eq[t].slug]) return; sl[eq[t].slug] = 1; }
@@ -589,6 +621,7 @@ limiar = cand[399].pAprox;
 }
 }
 }); }); }); }); });
+});
 cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
 cand = cand.slice(0, 400);
 var melhor = null, semAdv = null;
@@ -651,7 +684,7 @@ if (anterior && (!rh || rh.p < anterior.p + 0.01)) rh = anterior;
 resultados.push(rh);
 }
 var validos = resultados.filter(Boolean);
-if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
+if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível com jogos nos próximos dias: faltam jogadores ou um par do mesmo clube e do mesmo jogo (guarda-redes e defesa, médio e avançado, ou dois avançados).' : 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
 var best = validos.reduce(function (a, b) { return b.p > a.p ? b : a; });
 var idx = resultados.indexOf(best);
 if (idx > 0 && resultados[0] && best.p - resultados[0].p < 0.02) idx = 0;
@@ -688,7 +721,7 @@ var jaMostradas = {};
 for (var hh = 0; hh < HORIZONTES.length; hh++) {
 blocos.push(['h2', 'Opção ' + (hh + 1) + ': ' + HORIZONTES[hh].nome]);
 var rr = resultados[hh];
-if (!rr) { blocos.push(['p', 'Não há jogadores suficientes com jogos neste período.']); continue; }
+if (!rr) { blocos.push(['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível neste período: faltam jogadores ou um par do mesmo clube e do mesmo jogo.' : 'Não há jogadores suficientes com jogos neste período.']); continue; }
 var ch = chaveEq(rr);
 if (jaMostradas[ch]) {
 blocos.push(['p', 'A melhor equipa é a mesma da opção ' + jaMostradas[ch] + '. Esperar por mais jogos não traz uma equipa melhor.']);

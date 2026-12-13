@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.14
+/* Otimizador Arcade Sorare - v5.15
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -74,6 +74,7 @@
     '#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:19px;padding:0;border:0}',
     '#sao-painel .sao-resumo p{margin:0}',
     '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:4px;color:#fff;font-weight:500;max-width:none}',
+    '#sao-painel p.sao-par{color:#e2dbff;font-weight:500;margin:0 0 6px}',
     '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}',
     '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}',
     '#sao-painel li.sao-carta{display:flex;flex-direction:column;background:linear-gradient(180deg,#221c4f,#1a1540);border:1px solid #3a3175;border-radius:14px;padding:8px 8px 10px;font-size:12.5px;line-height:1.35;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
@@ -101,7 +102,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.14';
+  var VERSAO = '5.15';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -120,6 +121,18 @@
   }
   // peso da probabilidade do Sorare face ao historico; provisorio, a afinar com o registo de previsoes
   var PESO_SORARE = 0.5;
+  // regra pedida pelo utilizador (13/12/2026): cada equipa tem pelo menos um par do mesmo clube e do mesmo jogo:
+  // guarda-redes e defesa, medio e avancado, ou dois avancados (o extra conta, se for medio ou avancado)
+  var PAR_OBRIGATORIO = true;
+  function parDoClube(eq) {
+    for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
+      var x = eq[a], y = eq[b];
+      if (x.g.id !== y.g.id || x.g.eq !== y.g.eq) continue;
+      var ps = [x.pos, y.pos].sort().join('+');
+      if (ps === 'Defender+Goalkeeper' || ps === 'Forward+Midfielder' || ps === 'Forward+Forward') return [x, y];
+    }
+    return null;
+  }
   function painel() {
     // o estilo e sempre recarregado, para nunca ficar o de uma versao anterior
     var st = document.getElementById('sao-estilo');
@@ -258,6 +271,8 @@
         c.appendChild(r);
       } else if (tipo === 'equipa') {
         c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
+        var par = parDoClube(v.eq);
+        if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
         var ul = no('ul', 'sao-cartas');
         v.eq.forEach(function (cc, t) {
           ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
@@ -620,6 +635,7 @@
   // ---------- 4. procura da melhor equipa ----------
   // cobertos: cenarios em que uma vida ja submetida passa; a equipa seguinte e escolhida pelos cenarios novos que cobre
   function otimizar(horas, excluir, cobertos) {
+    otimizar.semPar = false;
     var lim = agora + horas * 3600000;
     var pool = escolhidas.filter(function (c) { return c.g.data.getTime() < lim && !excluir[c.carta]; });
     function top(pos, k) {
@@ -632,7 +648,28 @@
     if (!G.length || !D.length || !M.length || !F.length) return null;
     var X = Array.from(new Set(D.concat(M, F)));
     var cand = [], limiar = 0, vistos = {};
-    G.forEach(function (g) { D.forEach(function (d) { M.forEach(function (m) { F.forEach(function (f) { X.forEach(function (x) {
+    // regra do par: pelo menos um par do mesmo clube, no mesmo jogo: GR e defesa, medio e avancado, ou dois avancados.
+    // Cada par fica nos seus lugares (o extra aceita defesas, medios e avancados, por isso nao se perde nenhuma equipa)
+    // e os outros 3 lugares saem das listas dos melhores.
+    var tentativas = [];
+    if (PAR_OBRIGATORIO) {
+      var valor = function (c) { return c.mb * c.bonus; };
+      var pares = function (posA, posB, mesmo) {
+        var la = pool.filter(function (c) { return c.pos === posA; }), lb = pool.filter(function (c) { return c.pos === posB; }), r = [];
+        la.forEach(function (a) { lb.forEach(function (b) {
+          if (a.slug === b.slug || a.g.id !== b.g.id || a.g.eq !== b.g.eq) return;
+          if (mesmo && a.carta >= b.carta) return; // dois avancados: cada par uma vez
+          r.push([a, b]);
+        }); });
+        return r.sort(function (p1, p2) { return valor(p2[0]) + valor(p2[1]) - valor(p1[0]) - valor(p1[1]); }).slice(0, 15);
+      };
+      pares('Goalkeeper', 'Defender').forEach(function (pr) { tentativas.push([[pr[0]], [pr[1]], M, F, X]); });
+      pares('Midfielder', 'Forward').forEach(function (pr) { tentativas.push([G, D, [pr[0]], [pr[1]], X]); });
+      pares('Forward', 'Forward', true).forEach(function (pr) { tentativas.push([G, D, M, [pr[0]], [pr[1]]]); });
+      if (!tentativas.length) { otimizar.semPar = true; return null; }
+    } else tentativas.push([G, D, M, F, X]);
+    tentativas.forEach(function (lst) {
+    lst[0].forEach(function (g) { lst[1].forEach(function (d) { lst[2].forEach(function (m) { lst[3].forEach(function (f) { lst[4].forEach(function (x) {
       var eq = [g, d, m, f, x];
       var sl = {};
       for (var t = 0; t < 5; t++) { if (sl[eq[t].slug]) return; sl[eq[t].slug] = 1; }
@@ -654,6 +691,7 @@
         }
       }
     }); }); }); }); });
+    });
     cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
     cand = cand.slice(0, 400);
     var melhor = null, semAdv = null;
@@ -724,7 +762,7 @@
     resultados.push(rh);
   }
   var validos = resultados.filter(Boolean);
-  if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
+  if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível com jogos nos próximos dias: faltam jogadores ou um par do mesmo clube e do mesmo jogo (guarda-redes e defesa, médio e avançado, ou dois avançados).' : 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
   var best = validos.reduce(function (a, b) { return b.p > a.p ? b : a; });
   var idx = resultados.indexOf(best);
   if (idx > 0 && resultados[0] && best.p - resultados[0].p < 0.02) idx = 0; // diferenca pequena: joga ja
@@ -766,7 +804,7 @@
   for (var hh = 0; hh < HORIZONTES.length; hh++) {
     blocos.push(['h2', 'Opção ' + (hh + 1) + ': ' + HORIZONTES[hh].nome]);
     var rr = resultados[hh];
-    if (!rr) { blocos.push(['p', 'Não há jogadores suficientes com jogos neste período.']); continue; }
+    if (!rr) { blocos.push(['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível neste período: faltam jogadores ou um par do mesmo clube e do mesmo jogo.' : 'Não há jogadores suficientes com jogos neste período.']); continue; }
     var ch = chaveEq(rr);
     if (jaMostradas[ch]) {
       blocos.push(['p', 'A melhor equipa é a mesma da opção ' + jaMostradas[ch] + '. Esperar por mais jogos não traz uma equipa melhor.']);
