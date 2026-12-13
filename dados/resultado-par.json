@@ -1,84 +1,84 @@
 {
- "data": "2026-12-13T17:20:58.427Z",
+ "data": "2026-12-13T17:26:59.636Z",
  "res": {
   "sem": {
    "260": {
-    "n": 36,
-    "real": 34,
-    "prev": 32.745000000000005
+    "n": 450,
+    "real": 411,
+    "prev": 410.0815
    },
    "300": {
-    "n": 36,
-    "real": 30,
-    "prev": 24.952500000000004
+    "n": 450,
+    "real": 323,
+    "prev": 312.9095000000001
    },
    "360": {
-    "n": 36,
-    "real": 14,
-    "prev": 9.254000000000001
+    "n": 450,
+    "real": 120,
+    "prev": 114.07399999999991
    },
    "400": {
-    "n": 36,
-    "real": 6,
-    "prev": 2.868
+    "n": 450,
+    "real": 39,
+    "prev": 33.894999999999996
    },
    "440": {
-    "n": 36,
-    "real": 2,
-    "prev": 0.5395000000000001
+    "n": 450,
+    "real": 3,
+    "prev": 6.173499999999995
    },
    "480": {
-    "n": 36,
-    "real": 0,
-    "prev": 0.07200000000000002
+    "n": 450,
+    "real": 1,
+    "prev": 0.7909999999999953
    }
   },
   "com": {
    "260": {
-    "n": 36,
-    "real": 34,
-    "prev": 31.595500000000005,
-    "semPar": 0
+    "n": 446,
+    "real": 396,
+    "prev": 394.484,
+    "semPar": 4
    },
    "300": {
-    "n": 36,
-    "real": 26,
-    "prev": 23.20750000000001,
-    "semPar": 0
+    "n": 446,
+    "real": 298,
+    "prev": 291.73799999999994,
+    "semPar": 4
    },
    "360": {
-    "n": 36,
-    "real": 14,
-    "prev": 8.300000000000002,
-    "semPar": 0
+    "n": 446,
+    "real": 110,
+    "prev": 102.44350000000001,
+    "semPar": 4
    },
    "400": {
-    "n": 36,
-    "real": 3,
-    "prev": 2.5725,
-    "semPar": 0
+    "n": 446,
+    "real": 36,
+    "prev": 30.15849999999998,
+    "semPar": 4
    },
    "440": {
-    "n": 36,
-    "real": 2,
-    "prev": 0.48950000000000016,
-    "semPar": 0
+    "n": 446,
+    "real": 6,
+    "prev": 5.4889999999999946,
+    "semPar": 4
    },
    "480": {
-    "n": 36,
-    "real": 0,
-    "prev": 0.06200000000000003,
-    "semPar": 0
+    "n": 446,
+    "real": 1,
+    "prev": 0.7304999999999955,
+    "semPar": 4
    }
   }
  },
  "texto": [
-  "Coleções testadas: 36 (2 por janela de 3 dias e meio). Só titulares, cartas sem bónus.",
-  "Alvo 260: sem regra passou 94.4 % (previsto 91.0 %); com a regra passou 94.4 % (previsto 87.8 %). A melhor equipa sem regra já tinha par em 14 % dos casos. Coleções sem par possível: 0.",
-  "Alvo 300: sem regra passou 83.3 % (previsto 69.3 %); com a regra passou 72.2 % (previsto 64.5 %). A melhor equipa sem regra já tinha par em 17 % dos casos. Coleções sem par possível: 0.",
-  "Alvo 360: sem regra passou 38.9 % (previsto 25.7 %); com a regra passou 38.9 % (previsto 23.1 %). A melhor equipa sem regra já tinha par em 33 % dos casos. Coleções sem par possível: 0.",
-  "Alvo 400: sem regra passou 16.7 % (previsto 8.0 %); com a regra passou 8.3 % (previsto 7.1 %). A melhor equipa sem regra já tinha par em 42 % dos casos. Coleções sem par possível: 0.",
-  "Alvo 440: sem regra passou 5.6 % (previsto 1.5 %); com a regra passou 5.6 % (previsto 1.4 %). A melhor equipa sem regra já tinha par em 39 % dos casos. Coleções sem par possível: 0.",
-  "Alvo 480: sem regra passou 0.0 % (previsto 0.2 %); com a regra passou 0.0 % (previsto 0.2 %). A melhor equipa sem regra já tinha par em 33 % dos casos. Coleções sem par possível: 0."
+  "Coleções testadas: 450 (25 por janela de 3 dias e meio). Só titulares, cartas sem bónus.",
+  "Alvo 260: sem regra passou 91.3 % (previsto 91.1 %); com a regra passou 88.8 % (previsto 88.4 %). A melhor equipa sem regra já tinha par em 11 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 26 vezes, só com a regra 15.",
+  "Alvo 300: sem regra passou 71.8 % (previsto 69.5 %); com a regra passou 66.8 % (previsto 65.4 %). A melhor equipa sem regra já tinha par em 18 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 49 vezes, só com a regra 28.",
+  "Alvo 360: sem regra passou 26.7 % (previsto 25.3 %); com a regra passou 24.7 % (previsto 23.0 %). A melhor equipa sem regra já tinha par em 33 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 28 vezes, só com a regra 19.",
+  "Alvo 400: sem regra passou 8.7 % (previsto 7.5 %); com a regra passou 8.1 % (previsto 6.8 %). A melhor equipa sem regra já tinha par em 39 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 11 vezes, só com a regra 8.",
+  "Alvo 440: sem regra passou 0.7 % (previsto 1.4 %); com a regra passou 1.3 % (previsto 1.2 %). A melhor equipa sem regra já tinha par em 35 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 0 vezes, só com a regra 3.",
+  "Alvo 480: sem regra passou 0.2 % (previsto 0.2 %); com a regra passou 0.2 % (previsto 0.2 %). A melhor equipa sem regra já tinha par em 30 % dos casos. Coleções sem par possível: 4. Na mesma coleção: só sem regra passou 0 vezes, só com a regra 0."
  ]
 }
