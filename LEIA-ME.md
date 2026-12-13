@@ -30,6 +30,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - teste/titular.js: node teste/titular.js compara formas de prever se um jogador é titular a partir dos 10 jogos anteriores (todos os jogos, ou só os jogos em que foi convocado). Escreve dados/resultado-titular.json.
 - teste/dia.js: node teste/dia.js 2026-12-12 analisa um dia de jogos (titular previsto pelo histórico, pontuação dos titulares, equipa de 5 escolhida contra a melhor possível). Escreve dados/resultado-dia-<data>.json.
 - teste/par.js: COLECOES=25 node teste/par.js mede se a regra do par ajuda a passar os níveis (escolha por probabilidade simulada, com e sem regra, nas mesmas coleções). Escreve dados/resultado-par.json.
+- teste/regras.js: COLECOES=25 MULT=3 node teste/regras.js compara regras conservadoras (titular mínimo, capitão seguro, sem adversários, jogos diferentes, mais dispersão, maior média) com a escolha sem regra, contando o risco de não jogar. Escreve dados/resultado-regras.json.
 - teste/confirmar.js: efeito de cada mudança afinada nos jogos de validação.
 - teste/registo.js: compara o registo de previsões do marcador com o que aconteceu (ver Registo de previsões).
 - antigo/: backtest.js, recolha-suave.js e avaliacao2.js, as versões antigas que corriam na consola do Sorare. Já não são precisas.
@@ -85,6 +86,13 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Correlação dos resíduos entre adversários (real contra modelo 5.3): atacante e GR -0,19 contra -0,18; atacante e defesa -0,16 contra -0,07; atacantes -0,11 contra -0,05; defesas -0,08 contra -0,06; defesa e GR -0,04 contra -0,08. O modelo acertava no caso GR e subestimava nos jogadores de campo; corrigido na versão 5.8.
 - Versão 5.7: quando a equipa sugerida tem adversários, o painel avisa e mostra a melhor equipa sem adversários entre as candidatas, com a probabilidade de passar e o capitão.
 - No ecrã de capitão do Sorare, o número no hexágono é a média dos últimos 10 jogos, não a previsão do Sorare. O otimizador usa a previsão (projectedScore), que esse ecrã não mostra.
+
+## Regras conservadoras para os níveis 3 e 4 (13/12/2026, teste/regras.js)
+- 425 coleções grandes (24 GR, 45 DEF, 45 MED, 36 AV) tiradas de todos os jogadores com previsão, titulares ou não; quem não jogou conta 0; titular pela fórmula do histórico (sem a probabilidade do Sorare, que não existe para jogos passados); cartas sem bónus.
+- Frequência real de passar, sem regra: 300: 48,7 %; 360: 16,2 %; 400: 7,3 %; 440: 1,4 %.
+- Nenhuma regra melhora de forma clara. Todos com titular de 75 % ou mais piora (360: 12,9 %, só a regra passou 4 vezes contra 18; 400: 5,2 %, 4 contra 13). Titular de 60 % ou mais, capitão com 80 % ou mais, sem adversários, no máximo 2 do mesmo jogo e todos de jogos diferentes ficam iguais dentro do ruído (diferenças de 0 a 2 casos). Mais dispersão na simulação e maior média pioram um pouco.
+- Nota de calibração: neste teste o modelo foi pessimista na cauda (360: previsto 12,5 %, real 16,2 %; 400: 3,4 contra 7,3 %), o que confirma que as equipas variam mais do que o modelo diz; mas escolher com mais dispersão não melhorou as escolhas.
+- Conclusão: a escolha pela maior probabilidade simulada, sem regras extra, é a melhor das testadas.
 
 ## Análise do dia 12/12/2026 (teste/dia.js)
 - 21 jogos, 1279 jogadores com previsão do Sorare, 461 titulares.
