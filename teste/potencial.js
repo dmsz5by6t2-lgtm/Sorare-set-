@@ -2,7 +2,7 @@
 // Uso: NODE_USE_ENV_PROXY=1 node teste/potencial.js [AAAA-MM-DD]   (por omissao, o dia de hoje em Lisboa)
 // So usa a API publica sem autenticacao (teste/api.js), com o mesmo ritmo lento.
 // Passos:
-//   1. para cada clube das 5 ligas (dados/clubes.json) pede o proximo jogo (upcomingGames);
+//   1. para cada clube das 4 ligas com acesso (inglesa, espanhola, alema e francesa; variavel LIGAS) (dados/clubes.json) pede o proximo jogo (upcomingGames);
 //      salta os clubes que ja aparecem num jogo desse dia encontrado antes;
 //   2. para cada jogo do dia pede as odds de baliza inviolada e a projecao do Sorare de cada jogador;
 //   3. ordena os jogos pela media das 5 melhores projecoes (potencial para a equipa do Arcade)
@@ -19,6 +19,8 @@ const FUSO = 'Europe/Lisbon';
 const TOPO = Number(process.env.TOPO || 4);         // jogos com alerta
 const ANTECEDENCIA_MIN = 50;
 const DADOS = path.join(__dirname, '..', 'dados');
+// So as ligas a que o utilizador tem acesso no Arcade (sem a Serie A).
+const LIGAS = (process.env.LIGAS || 'premier-league-gb-eng,laliga-es,bundesliga-de,ligue-1-fr').split(',');
 
 const diaLisboa = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: FUSO });
 const horaLisboa = (ms) => new Date(ms).toLocaleTimeString('pt-PT', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' });
@@ -34,7 +36,8 @@ async function main() {
   const guardar = () => fs.writeFileSync(ficheiro, JSON.stringify(est, null, 1));
 
   // 1. jogos do dia
-  const clubes = Object.values(JSON.parse(fs.readFileSync(path.join(DADOS, 'clubes.json'), 'utf8'))).flat();
+  const todos = JSON.parse(fs.readFileSync(path.join(DADOS, 'clubes.json'), 'utf8'));
+  const clubes = LIGAS.flatMap((l) => todos[l] || []);
   const feitos = new Set(est.clubesFeitos);
   for (const c of clubes) {
     if (feitos.has(c)) continue;
@@ -43,7 +46,7 @@ async function main() {
       const js = await pedir('{ football { club(slug:' + JSON.stringify(c) + ') { upcomingGames(first:3) { id date statusTyped competition { slug } homeTeam { slug } awayTeam { slug } } } } }');
       const l = (((js.data || {}).football || {}).club || {}).upcomingGames || [];
       for (const g of l) {
-        if (diaLisboa(g.date) !== dia || est.jogos[uuid(g.id)]) continue;
+        if (diaLisboa(g.date) !== dia || est.jogos[uuid(g.id)] || !LIGAS.includes((g.competition || {}).slug)) continue;
         est.jogos[uuid(g.id)] = { data: g.date, comp: (g.competition || {}).slug, casa: (g.homeTeam || {}).slug, fora: (g.awayTeam || {}).slug };
       }
     }
@@ -67,6 +70,7 @@ async function main() {
   }
 
   // 3. ordenar
+  for (const [id, j] of Object.entries(est.jogos)) if (!LIGAS.includes(j.comp)) delete est.jogos[id];
   const lista = Object.values(est.jogos).map((j) => {
     const top = (j.jog || []).slice(0, 5);
     return Object.assign({}, j, {

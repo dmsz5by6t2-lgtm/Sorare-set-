@@ -174,7 +174,7 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 
 ## Jogos com mais potencial e alertas (13/12/2026, teste/potencial.js)
 - Uso: NODE_USE_ENV_PROXY=1 node teste/potencial.js [AAAA-MM-DD]; sem dia, usa o de hoje em Lisboa. Só API pública sem autenticação, ao ritmo de teste/api.js; guarda o progresso em dados/potencial-DIA.json (fora do git).
-- Pede o próximo jogo de cada clube das 5 ligas (salta clubes já encontrados), depois as odds e as projeções do Sorare de cada jogo do dia.
+- Só as ligas a que o utilizador tem acesso no Arcade: inglesa, espanhola, alemã e francesa (sem a Serie A; variável LIGAS). Pede o próximo jogo de cada clube dessas ligas (salta clubes já encontrados), depois as odds e as projeções do Sorare de cada jogo do dia.
 - Potencial = média das 5 melhores projeções do Sorare no jogo. Mostra também golos esperados (das odds de baliza inviolada) e os 3 jogadores com melhor projeção.
 - Propõe alertas 50 minutos antes dos 4 melhores jogos (TOPO), agrupados por hora de início.
 - Tarefa agendada "Jogos com mais potencial do dia": todos os dias às 8:38 de Lisboa, numa sessão nova, corre o script, envia a lista por notificação e cria uma tarefa única "Alerta onzes DIA HH:MM" para cada alerta, sem duplicar. Cada alerta só lembra de confirmar os onzes e correr o otimizador: os onzes não se leem na API sem autenticação.
