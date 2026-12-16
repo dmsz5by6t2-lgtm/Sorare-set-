@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.18
+/* Otimizador Arcade Sorare - v5.19
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -47,8 +47,8 @@
 
   // ---------- painel acessivel, tema escuro inspirado no tabuleiro Divination ----------
   var CSS = [
-    '#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(880px,96vw);overflow:auto;',
-    'background:#100c2b;background-image:radial-gradient(90% 50% at 85% 0%,rgba(122,92,255,.28) 0%,rgba(16,12,43,0) 70%),radial-gradient(70% 40% at 0% 100%,rgba(232,197,122,.10) 0%,rgba(16,12,43,0) 70%);color:#f1ecff;',
+    '#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(820px,96vw);overflow:auto;',
+    'background:#12102e;color:#f1ecff;',
     'font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;border:1px solid #3d3478;border-radius:20px;',
     'box-shadow:0 30px 80px rgba(4,2,18,.65),inset 0 1px 0 rgba(255,255,255,.06);padding:0 24px 28px;box-sizing:border-box;-webkit-font-smoothing:antialiased}',
     '#sao-painel *{box-sizing:border-box}',
@@ -61,36 +61,37 @@
     '#sao-painel button:hover{background:#352c78}',
     '#sao-painel button:focus-visible,#sao-painel summary:focus-visible{outline:3px solid #f3d58f;outline-offset:3px}',
     '#sao-painel h2:focus{outline:none}',
-    '#sao-painel h2{font:700 20px/1.25 "Avenir Next",-apple-system,sans-serif;margin:34px 0 8px;color:#fff;padding-top:22px;border-top:1px solid #2c2560}',
+    '#sao-painel h2{font:700 13px/1.3 -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:30px 0 10px;color:#f3d58f;padding-top:18px;border-top:1px solid #2c2560}',
     '#sao-painel h3{font:600 15px/1.45 -apple-system,sans-serif;margin:14px 0 6px;color:#fff}',
-    '#sao-painel h3.sao-cap{background:rgba(243,213,143,.09);border:1px solid rgba(243,213,143,.35);border-left:4px solid #f3d58f;border-radius:12px;padding:10px 14px}',
     '#sao-painel p{margin:0 0 10px;color:#d6cff2;max-width:68ch}',
     '#sao-painel p.sao-nota{background:rgba(255,196,92,.08);border:1px solid rgba(255,196,92,.35);border-radius:12px;padding:10px 14px;color:#ffe2ae;max-width:none}',
     '#sao-painel .sao-estado{padding:48px 0;font-size:17px;color:#e2dbff}',
     '#sao-painel .sao-resumo{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:center;margin-top:18px;',
     'padding:22px 22px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(243,213,143,.13),rgba(122,92,255,.10));border:1px solid rgba(243,213,143,.4)}',
-    '#sao-painel .sao-grande{font:800 60px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
+    '#sao-painel .sao-grande{font:800 54px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
     '#sao-painel .sao-grande small{font-size:28px;margin-left:2px;font-weight:700}',
     '#sao-painel .sao-barra{grid-column:1/-1;height:8px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}',
     '#sao-painel .sao-barra i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#d9a94e,#f3d58f)}',
-    '#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:19px;padding:0;border:0}',
+    '#sao-painel .sao-resumo h2{margin:0 0 4px;font:700 20px/1.25 "Avenir Next",-apple-system,sans-serif;letter-spacing:0;text-transform:none;color:#fff;padding:0;border:0}',
+    '#sao-painel .sao-meta{color:#d6cff2}',
+    '#sao-painel .sao-rodape{color:#bdb3e6;font-size:13px;margin-top:8px}',
     '#sao-painel .sao-resumo p{margin:0}',
-    '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:4px;color:#fff;font-weight:500;max-width:none}',
+    '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:2px;padding-top:10px;border-top:1px solid rgba(243,213,143,.25);color:#fff;font-weight:600;max-width:none}',
     '#sao-painel .sao-limiar{grid-column:1/-1;margin-top:4px;border-radius:12px;padding:10px 14px;font-weight:700;max-width:none}',
     '#sao-painel .sao-limiar.abaixo{background:rgba(255,107,107,.14);border:1px solid rgba(255,140,140,.65);border-left:5px solid #ff8c8c;color:#ffe1e1}',
     '#sao-painel .sao-limiar.acima{background:rgba(110,231,168,.12);border:1px solid rgba(110,231,168,.55);border-left:5px solid #6ee7a8;color:#dcffe9}',
     '#sao-painel p.sao-par{color:#e2dbff;font-weight:500;margin:0 0 6px}',
-    '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}',
-    '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}',
-    '#sao-painel li.sao-carta{display:flex;flex-direction:column;background:linear-gradient(180deg,#221c4f,#1a1540);border:1px solid #3a3175;border-radius:14px;padding:8px 8px 10px;font-size:12.5px;line-height:1.35;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
+    '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px;margin-bottom:12px}',
+    '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}',
+    '#sao-painel li.sao-carta{display:flex;flex-direction:column;background:#1c1844;border:1px solid #3a3175;border-radius:14px;padding:10px;font-size:13px;line-height:1.4;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
     '#sao-painel li.sao-carta.cap{border-color:#f3d58f;box-shadow:0 0 0 1px #f3d58f,0 10px 28px rgba(243,213,143,.20)}',
-    '#sao-painel .sao-foto{position:relative;margin-bottom:8px;min-height:30px}',
-    '#sao-painel li.sao-carta img{display:block;width:100%;aspect-ratio:771/1248;object-fit:contain;border-radius:10px}',
+    '#sao-painel .sao-foto{position:relative;margin-bottom:8px}',
+    '#sao-painel li.sao-carta img{display:block;width:100%;height:132px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)}',
     '#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:5px 7px;border-radius:999px}',
     '#sao-painel .sao-etq.bonus{right:4px;background:#f3d58f;color:#1b1440}',
     '#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#f3d58f;border:1px solid #f3d58f}',
     '#sao-painel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
-    '#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:14px;line-height:1.25}',
+    '#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:15px;line-height:1.25}',
     '#sao-painel li.sao-carta .papel{display:block;color:#f3d58f;font-weight:600;margin:2px 0 4px}',
     '#sao-painel li.sao-carta span{display:block}',
     '#sao-painel .sao-jogo{color:#bdb3e6;margin-bottom:8px}',
@@ -102,12 +103,12 @@
     '#sao-painel dt{color:#b8aee3}',
     '#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}',
     '#sao-painel dl div.destaque dd{color:#f3d58f;font-size:17px;font-weight:800}',
-    '#sao-painel details{margin-top:30px;border-top:1px solid #2c2560;padding-top:16px}',
+    '#sao-painel details{margin-top:26px;border-top:1px solid #2c2560;padding-top:8px}',
     '#sao-painel summary{cursor:pointer;font-weight:600;color:#e2dbff;min-height:44px;display:flex;align-items:center}',
-    '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
-    '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+    '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
+    '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.18';
+  var VERSAO = '5.19';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -137,8 +138,8 @@
     var lim = limiarDe(alvoLim);
     if (lim === null) return null;
     var nivel = NIVEIS[alvoLim];
-    if (pLim >= lim) return { acima: true, texto: 'Acima do limiar: ' + pctLimiar(pLim) + ' chega aos ' + pctLimiar(lim) + ' pedidos para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Podes submeter esta equipa.' };
-    return { acima: false, texto: 'Não submeter ainda: a melhor equipa tem ' + pctLimiar(pLim) + ', abaixo do limiar de ' + pctLimiar(lim) + ' para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Espera por onzes confirmados ou por uma jornada melhor. O plantel fica escondido até chegar ao limiar.' };
+    if (pLim >= lim) return { acima: true, texto: 'Acima do limiar de ' + pctLimiar(lim) + ' (nível ' + nivel + '). Podes submeter.' };
+    return { acima: false, texto: 'Não submeter ainda: ' + pctLimiar(pLim) + ' está abaixo do limiar de ' + pctLimiar(lim) + ' (nível ' + nivel + '). Plantel escondido; espera por onzes confirmados ou uma jornada melhor.' };
   }
   function mostrarPlantel(alvoLim, pLim) { var lim = limiarDe(alvoLim); return lim === null || pLim >= lim; }
   function parDoClube(eq) {
@@ -200,7 +201,6 @@
     if (texto !== undefined) e.textContent = texto;
     return e;
   }
-  function dec1(x) { return x.toFixed(1).replace('.', ','); }
   function cartaTile(c, papel, capitao) {
     var li = no('li', 'sao-carta' + (capitao ? ' cap' : ''));
     var b = Math.round((c.bonus - 1) * 100);
@@ -223,17 +223,14 @@
     li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
     var dl = no('dl');
     function linha(rotulo, valor, classe) { var d = no('div', classe); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
-    linha('Bónus', b ? '+' + b + ' %' : 'sem bónus');
-    linha('Se titular', String(Math.round(c.m.mu)));
     // contributo medio para a equipa: inclui o risco de nao ser titular, o bonus e o extra de capitao
     linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))), 'destaque');
     linha('Titular', pct(c.m.pTit));
-    if (c.m.nH) linha('Últimos ' + c.m.nH + ' jogos', 'convocado em ' + c.m.nConvH + ', jogou ' + c.m.nJogH + ', titular em ' + c.m.nTitH, 'longo');
-    if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
-      li.appendChild(no('p', 'sao-aviso', 'Atenção: o Sorare dá ' + pct(c.m.pSorare) + ' de ser titular, mas pelo histórico dos últimos ' + c.m.nH + ' jogos (titular em ' + c.m.nTitH + ', convocado em ' + c.m.nConvH + ') a probabilidade é ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
+    linha('Se titular', String(Math.round(c.m.mu)));
     if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
     else linha('Golo ou assist.', pct(c.m.pDec));
-    if (c.m.temOdds) linha(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? 'Golos sofridos' : 'Golos da equipa', dec1(c.pos === 'Goalkeeper' || c.pos === 'Defender' ? c.m.lAg : c.m.lFor));
+    if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
+      li.appendChild(no('p', 'sao-aviso', 'Titularidade incerta: Sorare ' + pct(c.m.pSorare) + ', histórico ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
     li.appendChild(dl);
     return li;
   }
@@ -252,11 +249,9 @@
   function textoCapitao(eq, cap) {
     var opc = opcoesCapitao(eq);
     var capC = eq[cap], seg = opc.filter(function (o) { return o.t !== cap; })[0];
-    var pCap = opc.filter(function (o) { return o.t === cap; })[0].p;
     var bCap = Math.round((capC.bonus - 1) * 100);
-    return 'Capitão sugerido: ' + capC.nome + (bCap ? ', com bónus de ' + bCap + ' %' : ', sem bónus') +
-      '. Como capitão conta ' + String(Math.round((capC.bonus + 0.5) * 100) / 100).replace('.', ',') + ' vezes os seus pontos. Probabilidade de passar: ' + pct(pCap) + '.' +
-      (seg ? ' Segunda melhor opção de capitão: ' + eq[seg.t].nome + ', com ' + pct(seg.p) + '.' : '');
+    return 'Capitão: ' + capC.nome + (bCap ? ' (+' + bCap + ' % de bónus)' : '') +
+      (seg ? '. Alternativa: ' + eq[seg.t].nome + ' (' + pct(seg.p) + ').' : '.');
   }
   function render(blocos) {
     painel();
@@ -269,13 +264,13 @@
         r.setAttribute('aria-labelledby', 'sao-tit-resumo');
         var grande = no('div', 'sao-grande');
         grande.setAttribute('aria-hidden', 'true');
-        grande.appendChild(document.createTextNode(String(Math.round(v.p * 100))));
+        grande.appendChild(document.createTextNode(pctLimiar(v.p).replace(' %', '')));
         grande.appendChild(no('small', '', '%'));
         var txt = no('div');
-        var h = no('h2', '', 'Resumo: alvo de ' + v.alvo + ' pontos');
+        var h = no('h2', '', 'Alvo de ' + v.alvo + ' pontos');
         h.id = 'sao-tit-resumo';
         txt.appendChild(h);
-        txt.appendChild(no('p', '', 'Melhor equipa, ' + v.quando + ': ' + pct(v.p) + ' de probabilidade de passar. Pontuação média esperada: ' + v.media + '.'));
+        txt.appendChild(no('p', 'sao-meta', pctLimiar(v.p) + ' de passar · média esperada ' + v.media + ' · ' + v.quando + '.'));
         r.appendChild(grande);
         r.appendChild(txt);
         var barra = no('div', 'sao-barra');
@@ -293,7 +288,6 @@
         if (mostrarPlantel(v.alvo, v.p)) r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
         c.appendChild(r);
       } else if (tipo === 'equipa') {
-        c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
         var par = PAR_OBRIGATORIO && parDoClube(v.eq);
         if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
         var ul = no('ul', 'sao-cartas');
@@ -302,13 +296,13 @@
         });
         c.appendChild(ul);
         var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
-        c.appendChild(no('p', '', 'Resultado conhecido, e cartas livres outra vez, depois do jogo de ' + hora(ultimo) + '.'));
+        c.appendChild(no('p', 'sao-rodape', 'Cartas livres depois do jogo de ' + hora(ultimo) + '.'));
       } else if (tipo === 'linha') {
         c.appendChild(no('p', 'sao-linha', v));
       } else if (tipo === 'registo') {
         var sec = no('section');
         sec.appendChild(no('h2', '', 'Registo de previsões'));
-        sec.appendChild(no('p', '', 'Há ' + v + ' previsões guardadas neste Chrome. Copia o registo para o comparar com os resultados reais (instruções no LEIA-ME).'));
+        sec.appendChild(no('p', '', v + ' previsões guardadas neste Chrome.'));
         var bt = no('button', '', 'Copiar registo de previsões');
         bt.type = 'button';
         var est = no('p', '', '');
@@ -821,44 +815,42 @@
     alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
     pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho
   }]);
-  if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos. Usei o que estava guardado e o resto com menos informação. Espera uns 10 minutos antes de voltar a correr o otimizador.']);
-  if (semHist > slugs.length / 2) blocos.push(['p', 'Aviso: não consegui obter o histórico de ' + semHist + ' jogadores. Para esses usei só as últimas 5 pontuações, por isso o resultado é menos fiável.']);
-  if (!Object.keys(jogos).length) blocos.push(['p', 'Aviso: não consegui obter as odds dos jogos. O cálculo foi feito sem golos esperados.']);
+  if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos; parte dos dados veio da memória. Espera uns 10 minutos e volta a correr.']);
+  if (semHist > slugs.length / 2) blocos.push(['p', 'Aviso: sem histórico de ' + semHist + ' jogadores; resultado menos fiável.']);
+  if (!Object.keys(jogos).length) blocos.push(['p', 'Aviso: sem odds dos jogos; cálculo sem golos esperados.']);
   function chaveEq(res) { return res.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + res.eq[res.cap].carta; }
   var jaMostradas = {};
   for (var hh = 0; hh < HORIZONTES.length; hh++) {
-    blocos.push(['h2', 'Opção ' + (hh + 1) + ': ' + HORIZONTES[hh].nome]);
+    blocos.push(['h2', HORIZONTES[hh].nome]);
     var rr = resultados[hh];
     if (!rr) { blocos.push(['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível neste período: faltam jogadores ou um par do mesmo clube e do mesmo jogo.' : 'Não há jogadores suficientes com jogos neste período.']); continue; }
     var ch = chaveEq(rr);
     if (jaMostradas[ch]) {
-      blocos.push(['p', 'A melhor equipa é a mesma da opção ' + jaMostradas[ch] + '. Esperar por mais jogos não traz uma equipa melhor.']);
+      blocos.push(['p', 'Mesma equipa da opção ' + jaMostradas[ch] + '.']);
       continue;
     }
-    blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
-    var avisoOpcao = textoLimiar(alvo, rr.p);
-    if (avisoOpcao) blocos.push(['p', (avisoOpcao.acima ? 'Limiar cumprido nesta opção: ' : 'Aviso de limiar nesta opção: ') + avisoOpcao.texto]);
-    if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Plantel escondido nesta opção: só aparece quando chegar ao limiar, para ser construído.']); continue; }
+    blocos.push(['linha', pctLimiar(rr.p) + ' de passar · média ' + Math.round(rr.media)]);
+    if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Abaixo do limiar — plantel escondido.']); continue; }
     jaMostradas[ch] = hh + 1;
     blocos.push(['equipa', rr]);
     if (rr.adv) {
-      blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o outro. Quando um ganha pontos, o outro tende a perder, e isso reduz um pouco a variação da equipa. A simulação já conta com isso, e esta continua a ser a equipa com mais probabilidade de passar.' +
-        (rr.adv.alt ? ' A melhor equipa sem adversários passa em ' + pct(rr.adv.alt.p) + ', contra ' + pct(rr.p) + ': ' + rr.adv.alt.eq.map(function (c) { return c.nome; }).join(', ') + '; capitão ' + rr.adv.alt.eq[rr.adv.alt.cap].nome + '.' : '')]);
+      blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
+        (rr.adv.alt ? ' Sem adversários: ' + pct(rr.adv.alt.p) + '.' : '')]);
     }
   }
-  blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
+  blocos.push(['h2', 'Várias vidas ao mesmo tempo (opcional)']);
   if (!mostrarPlantel(alvo, resultados[idx].p)) {
-    blocos.push(['p', 'Plantel escondido: como a melhor equipa está abaixo do limiar deste nível, não há plano para construir ainda. Não submeter ainda; espera por onzes confirmados ou por uma jornada melhor e volta a correr o otimizador.']);
+    blocos.push(['p', 'Abaixo do limiar — sem plano para construir ainda.']);
   } else {
-    blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
+    blocos.push(['p', 'Sem repetir cartas; a vida 1 é a opção ' + (idx + 1) + '. Uma vida de cada vez liberta as melhores cartas mais cedo.']);
     plano.forEach(function (e, n) {
       if (n === 0) return;
-      blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);
+      blocos.push(['h3', 'Vida ' + (n + 1) + ' · ' + pct(e.p) + ' sozinha · +' + pct(e.ganho) + ' ao plano']);
       if (mostrarPlantel(alvo, e.p)) blocos.push(['equipa', e]);
-      else blocos.push(['p', 'Plantel escondido nesta vida: está abaixo do limiar deste nível, por isso não é para construir.']);
+      else blocos.push(['p', 'Abaixo do limiar — plantel escondido.']);
     });
   }
-  blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare com uma pequena correção afinada com 10614 titularidades passadas: menos 2 pontos nos guarda-redes, mais 1 nos defesas, mais 2 nos médios e avançados, e um desconto nas previsões altas: 2 pontos por cada 10 acima de 50, e 6 nos guarda-redes, porque os guarda-redes das equipas favoritas fazem poucas defesas e pontuam abaixo do previsto. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. Em cada carta, Se titular é a média esperada se jogar de início, sem bónus; Na equipa é o que a carta dá, em média, à pontuação da equipa, já com o risco de não ser titular, o bónus e, no capitão, mais 50 %. Somando Na equipa das 5 cartas obtém-se a pontuação média esperada. O capitão sugerido é o que dá maior probabilidade de passar o alvo, testando as 5 cartas. A equipa és tu que a montas e submetes no Sorare.']);
+  blocos.push(['notas', 'Simulação de 20 mil cenários por jogador, com as previsões e a titularidade do Sorare, o histórico dos últimos 10 jogos e os golos esperados das odds. «Na equipa» é o contributo médio de cada carta, já com risco de não ser titular, bónus e extra de capitão; somando as 5 obtém-se a média esperada. O capitão é o que dá maior probabilidade de passar. Detalhes no LEIA-ME do repositório.']);
   window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 
   // ---------- 6. registo de previsoes (para comparar depois com o que aconteceu) ----------

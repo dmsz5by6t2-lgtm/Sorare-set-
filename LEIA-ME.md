@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.18)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.19)
+
+- Versão 5.19 (16/12/2026): limpeza visual e de texto do painel, a pedido do utilizador. Resumo com probabilidade a uma casa decimal e uma linha de meta (média e horizonte); avisos de limiar, capitão, adversários, plano de vidas e registo encurtados; caixa de capitão repetida em cada equipa removida (fica no resumo e na carta); cada carta passa de 7 para 4 linhas (Na equipa, Titular, Se titular, Baliza a zeros/Golo ou assist.), sem linha de bónus repetida, histórico nem golos esperados; nota de cálculo de um parágrafo enorme para três frases. Visual: fundo liso sem gradientes, títulos de secção pequenos em maiúsculas douradas, imagens das cartas com altura limitada (132 px) em vez do formato inteiro da carta, grelha mais compacta. Sem alteração ao modelo, à procura nem aos limiares.
 
 - Versão 5.18 (16/12/2026): abaixo do limiar de submissão, o plantel fica escondido no painel — sem cartas, sem capitão sugerido, sem nota de adversários e sem plano de vidas; só a probabilidade, o aviso «Não submeter ainda» e a indicação de esperar. O plantel só aparece quando chega ao limiar, para ser construído. No plano de várias vidas, cada vida abaixo do limiar também fica escondida. O registo de previsões continua a guardar as equipas internamente para calibração. Sem alteração ao modelo nem à procura.
 
