@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 12/12/2026 (versão 5.16)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.17)
+
+- Versão 5.17 (16/12/2026): aviso de limiar de submissão no painel, decidido pelo utilizador. Abaixo de 30 % no nível 3 (alvo 360), 15 % no nível 4 (400), 8 % no nível 5 (440) ou 3 % no nível 6 (480), o resumo diz «Não submeter ainda», cada opção assinala o limiar e o plano de vidas é marcado como só diagnóstico. Acima do limiar, o resumo confirma que a equipa pode ser submetida. A escolha da opção recomendada já não desce para um horizonte mais curto abaixo do limiar quando um horizonte mais longo o alcança. Sem alteração ao modelo nem à procura de equipas.
 
 - Versão 5.16 (13/12/2026): regra do par desligada (PAR_OBRIGATORIO = false), a pedido do utilizador, depois do teste abaixo.
 

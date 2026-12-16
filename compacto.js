@@ -54,6 +54,9 @@ var CSS = [
 '#sao-painel .sao-resumo h2{margin:0 0 4px;font-size:19px;padding:0;border:0}',
 '#sao-painel .sao-resumo p{margin:0}',
 '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:4px;color:#fff;font-weight:500;max-width:none}',
+'#sao-painel .sao-limiar{grid-column:1/-1;margin-top:4px;border-radius:12px;padding:10px 14px;font-weight:700;max-width:none}',
+'#sao-painel .sao-limiar.abaixo{background:rgba(255,107,107,.14);border:1px solid rgba(255,140,140,.65);border-left:5px solid #ff8c8c;color:#ffe1e1}',
+'#sao-painel .sao-limiar.acima{background:rgba(110,231,168,.12);border:1px solid rgba(110,231,168,.55);border-left:5px solid #6ee7a8;color:#dcffe9}',
 '#sao-painel p.sao-par{color:#e2dbff;font-weight:500;margin:0 0 6px}',
 '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}',
 '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}',
@@ -79,10 +82,10 @@ var CSS = [
 '#sao-painel dl div.destaque dd{color:#f3d58f;font-size:17px;font-weight:800}',
 '#sao-painel details{margin-top:30px;border-top:1px solid #2c2560;padding-top:16px}',
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#e2dbff;min-height:44px;display:flex;align-items:center}',
-'@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
+'@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.16';
+var VERSAO = '5.17';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -98,6 +101,17 @@ return 1 / (1 + Math.exp(-z));
 }
 var PESO_SORARE = 0.5;
 var PAR_OBRIGATORIO = false;
+var LIMIARES = { 360: 0.30, 400: 0.15, 440: 0.08, 480: 0.03 };
+var NIVEIS = { 360: 3, 400: 4, 440: 5, 480: 6 };
+function limiarDe(alvoLim) { return Object.prototype.hasOwnProperty.call(LIMIARES, alvoLim) ? LIMIARES[alvoLim] : null; }
+function pctLimiar(x) { return (Math.round(x * 1000) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' %'; }
+function textoLimiar(alvoLim, pLim) {
+var lim = limiarDe(alvoLim);
+if (lim === null) return null;
+var nivel = NIVEIS[alvoLim];
+if (pLim >= lim) return { acima: true, texto: 'Acima do limiar: ' + pctLimiar(pLim) + ' chega aos ' + pctLimiar(lim) + ' pedidos para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Podes submeter esta equipa.' };
+return { acima: false, texto: 'Não submeter ainda: a melhor equipa tem ' + pctLimiar(pLim) + ', abaixo do limiar de ' + pctLimiar(lim) + ' para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Espera por onzes confirmados ou por uma jornada melhor; a equipa mostrada é só diagnóstico.' };
+}
 function parDoClube(eq) {
 for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
 var x = eq[a], y = eq[b];
@@ -238,6 +252,12 @@ var enche = no('i');
 enche.style.width = Math.max(2, Math.round(v.p * 100)) + '%';
 barra.appendChild(enche);
 r.appendChild(barra);
+var avisoLimiar = textoLimiar(v.alvo, v.p);
+if (avisoLimiar) {
+var pLimiar = no('p', 'sao-limiar ' + (avisoLimiar.acima ? 'acima' : 'abaixo'), avisoLimiar.texto);
+pLimiar.setAttribute('role', 'alert');
+r.appendChild(pLimiar);
+}
 r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 c.appendChild(r);
 } else if (tipo === 'equipa') {
@@ -687,7 +707,9 @@ var validos = resultados.filter(Boolean);
 if (!validos.length) { render([['h2', 'Otimizador Arcade'], ['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível com jogos nos próximos dias: faltam jogadores ou um par do mesmo clube e do mesmo jogo (guarda-redes e defesa, médio e avançado, ou dois avançados).' : 'Não há jogadores suficientes com jogos nos próximos dias para formar uma equipa.']]); return; }
 var best = validos.reduce(function (a, b) { return b.p > a.p ? b : a; });
 var idx = resultados.indexOf(best);
-if (idx > 0 && resultados[0] && best.p - resultados[0].p < 0.02) idx = 0;
+var limiarAtual = limiarDe(alvo);
+if (idx > 0 && resultados[0] && best.p - resultados[0].p < 0.02 &&
+!(limiarAtual !== null && resultados[0].p < limiarAtual && best.p >= limiarAtual)) idx = 0;
 estado('A preparar o plano para as 4 vidas...');
 await new Promise(function (r) { setTimeout(r, 20); });
 var plano = [resultados[idx]], usadas = {};
@@ -729,6 +751,8 @@ continue;
 }
 jaMostradas[ch] = hh + 1;
 blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
+var avisoOpcao = textoLimiar(alvo, rr.p);
+if (avisoOpcao) blocos.push(['p', (avisoOpcao.acima ? 'Limiar cumprido nesta opção: ' : 'Aviso de limiar nesta opção: ') + avisoOpcao.texto]);
 blocos.push(['equipa', rr]);
 if (rr.adv) {
 blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o outro. Quando um ganha pontos, o outro tende a perder, e isso reduz um pouco a variação da equipa. A simulação já conta com isso, e esta continua a ser a equipa com mais probabilidade de passar.' +
@@ -736,6 +760,8 @@ blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o o
 }
 }
 blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
+var avisoPlano = textoLimiar(alvo, resultados[idx].p);
+if (avisoPlano && !avisoPlano.acima) blocos.push(['p', 'Aviso: como a melhor equipa está abaixo do limiar deste nível, este plano é só diagnóstico. Não submeter ainda.']);
 blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
 plano.forEach(function (e, n) {
 if (n === 0) return;
