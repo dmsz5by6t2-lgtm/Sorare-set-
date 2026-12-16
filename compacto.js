@@ -16,7 +16,7 @@ Midfielder: { g90: 0.12, a90: 0.12, wgc: -2 },
 Forward: { g90: 0.30, a90: 0.12, wgc: -1 }
 };
 var GOLOS_LIGA = 1.35;
-var AFINADO = { soma: { Goalkeeper: -1, Defender: 2, Midfielder: 3, Forward: 3 } , inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
+var AFINADO = { soma: { Goalkeeper: -1, Defender: 1, Midfielder: 3, Forward: 3 } , inclin: { Goalkeeper: -0.6, Defender: -0.2, Midfielder: -0.2, Forward: -0.2 }, escDisp: 1.0, pesoReal: 0.35, kPasse: 0.12, golosComuns: 0.85,
 kWgc: { Goalkeeper: 1.6, Defender: 2, Midfielder: 2, Forward: 1 } };
 function escada(k) {
 if (k <= -3) return 0;
@@ -89,7 +89,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.21';
+var VERSAO = '5.22';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -103,7 +103,7 @@ var z = TIT_COEF.c0 + TIT_COEF.k * k / n + TIT_COEF.kc * (c ? kc / c : 0) + TIT_
 TIT_COEF.k3 * k3 / n3 + TIT_COEF.c3 * c3 / n3 + TIT_COEF.l1 * (h[0].cv ? 1 : 0);
 return 1 / (1 + Math.exp(-z));
 }
-var PESO_SORARE = 0.5;
+var PESO_SORARE = 0.75;
 var PAR_OBRIGATORIO = false;
 var LIMIARES = { 360: 0.30, 400: 0.15, 440: 0.08, 480: 0.03 };
 var NIVEIS = { 360: 3, 400: 4, 440: 5, 480: 6 };
