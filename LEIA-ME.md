@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.20)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.21)
+
+- Versão 5.21 (16/12/2026), a pedido de Fabio: quarta opção «Sem filtro de dias», com todos os jogos elegíveis das cartas (antes a leitura cortava aos 3 dias e meio), mostrando a percentagem de passar o nível atual e as cartas recomendadas — escondidas abaixo do limiar, como nas outras opções (escolha dele). Cada opção passa a mostrar sempre a percentagem e a média, mesmo quando a equipa é a mesma da opção anterior. Se a opção sem filtro for a única a chegar ao limiar, a recomendação do resumo passa a ser ela; o plano de várias vidas mantém o horizonte de 3 dias e meio, salvo se a recomendação for a opção sem filtro. Nota: jogos mais distantes têm titularidade e odds menos fiáveis, por isso a percentagem dessa opção é mais incerta.
 
 - Versão 5.20 (16/12/2026): em cada carta, a pontuação prevista na equipa passa a número grande (36 px, dourado) por baixo do jogo, com a percentagem extra ao lado em etiqueta («+10 % bónus», «sem bónus» ou, no capitão, também «capitão +50 %») e o rótulo «pontos previstos na equipa» por baixo. A linha «Na equipa» da lista e a etiqueta de bónus sobre a imagem saem, para não duplicar. O número é o mesmo contributo médio de antes (risco de não ser titular, bónus e extra de capitão incluídos).
 

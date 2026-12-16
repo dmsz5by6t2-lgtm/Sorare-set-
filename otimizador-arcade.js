@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.20
+/* Otimizador Arcade Sorare - v5.21
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -11,14 +11,17 @@
    - A media de cada jogador fica ancorada na previsao do Sorare; o modelo decide a forma da distribuicao e a correlacao.
    - Escolhe a equipa com maior probabilidade de passar o alvo, e um plano de 4 vidas sem repetir cartas.
    - Avisa quando a melhor equipa esta abaixo do limiar de submissao do nivel (30/15/8/3% nos alvos 360/400/440/480)
-     e esconde o plantel abaixo do limiar: so mostra a equipa quando ela e para construir/submeter. */
+     e esconde o plantel abaixo do limiar: so mostra a equipa quando ela e para construir/submeter.
+   - Quarta opcao, sem filtro de dias: todos os jogos elegiveis, com a percentagem de passar o nivel atual
+     e as cartas recomendadas (tambem escondidas abaixo do limiar, como nas outras opcoes). */
 (async function () {
   'use strict';
   var SIMS = 20000;
   var HORIZONTES = [
     { horas: 12, nome: 'Jogos nas próximas 12 horas' },
     { horas: 36, nome: 'Jogos até amanhã à noite' },
-    { horas: 84, nome: 'Jogos nos próximos 3 dias e meio' }
+    { horas: 84, nome: 'Jogos nos próximos 3 dias e meio' },
+    { horas: Infinity, nome: 'Sem filtro de dias' }
   ];
   var POS = { Goalkeeper: 'guarda-redes', Defender: 'defesa', Midfielder: 'médio', Forward: 'avançado' };
   var ROT = ['Guarda-redes', 'Defesa', 'Médio', 'Avançado', 'Extra'];
@@ -110,7 +113,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.20';
+  var VERSAO = '5.21';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -799,7 +802,7 @@
   await new Promise(function (r) { setTimeout(r, 20); });
   var plano = [resultados[idx]], usadas = {};
   var cobertos = new Uint8Array(SIMS);
-  var hPlano = HORIZONTES[HORIZONTES.length - 1].horas;
+  var hPlano = HORIZONTES[Math.max(idx, HORIZONTES.length - 2)].horas; // 3 dias e meio, ou sem filtro se for essa a recomendacao
   for (var v = 1; v < 4; v++) {
     var ant = plano[v - 1];
     ant.eq.forEach(function (c) { usadas[c.carta] = 1; });
@@ -831,12 +834,12 @@
     blocos.push(['h2', HORIZONTES[hh].nome]);
     var rr = resultados[hh];
     if (!rr) { blocos.push(['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível neste período: faltam jogadores ou um par do mesmo clube e do mesmo jogo.' : 'Não há jogadores suficientes com jogos neste período.']); continue; }
+    blocos.push(['linha', pctLimiar(rr.p) + ' de passar · média ' + Math.round(rr.media)]);
     var ch = chaveEq(rr);
     if (jaMostradas[ch]) {
       blocos.push(['p', 'Mesma equipa da opção ' + jaMostradas[ch] + '.']);
       continue;
     }
-    blocos.push(['linha', pctLimiar(rr.p) + ' de passar · média ' + Math.round(rr.media)]);
     if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Abaixo do limiar — plantel escondido.']); continue; }
     jaMostradas[ch] = hh + 1;
     blocos.push(['equipa', rr]);

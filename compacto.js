@@ -4,7 +4,8 @@ var SIMS = 20000;
 var HORIZONTES = [
 { horas: 12, nome: 'Jogos nas próximas 12 horas' },
 { horas: 36, nome: 'Jogos até amanhã à noite' },
-{ horas: 84, nome: 'Jogos nos próximos 3 dias e meio' }
+{ horas: 84, nome: 'Jogos nos próximos 3 dias e meio' },
+{ horas: Infinity, nome: 'Sem filtro de dias' }
 ];
 var POS = { Goalkeeper: 'guarda-redes', Defender: 'defesa', Midfielder: 'médio', Forward: 'avançado' };
 var ROT = ['Guarda-redes', 'Defesa', 'Médio', 'Avançado', 'Extra'];
@@ -88,7 +89,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.20';
+var VERSAO = '5.21';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -715,7 +716,7 @@ estado('A preparar o plano para as 4 vidas...');
 await new Promise(function (r) { setTimeout(r, 20); });
 var plano = [resultados[idx]], usadas = {};
 var cobertos = new Uint8Array(SIMS);
-var hPlano = HORIZONTES[HORIZONTES.length - 1].horas;
+var hPlano = HORIZONTES[Math.max(idx, HORIZONTES.length - 2)].horas;
 for (var v = 1; v < 4; v++) {
 var ant = plano[v - 1];
 ant.eq.forEach(function (c) { usadas[c.carta] = 1; });
@@ -745,12 +746,12 @@ for (var hh = 0; hh < HORIZONTES.length; hh++) {
 blocos.push(['h2', HORIZONTES[hh].nome]);
 var rr = resultados[hh];
 if (!rr) { blocos.push(['p', PAR_OBRIGATORIO ? 'Não há nenhuma equipa possível neste período: faltam jogadores ou um par do mesmo clube e do mesmo jogo.' : 'Não há jogadores suficientes com jogos neste período.']); continue; }
+blocos.push(['linha', pctLimiar(rr.p) + ' de passar · média ' + Math.round(rr.media)]);
 var ch = chaveEq(rr);
 if (jaMostradas[ch]) {
 blocos.push(['p', 'Mesma equipa da opção ' + jaMostradas[ch] + '.']);
 continue;
 }
-blocos.push(['linha', pctLimiar(rr.p) + ' de passar · média ' + Math.round(rr.media)]);
 if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Abaixo do limiar — plantel escondido.']); continue; }
 jaMostradas[ch] = hh + 1;
 blocos.push(['equipa', rr]);
