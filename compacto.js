@@ -38,7 +38,15 @@ var CSS = [
 '#sao-painel button{font:600 15px/1 -apple-system,sans-serif;color:#f1ecff;background:#2a2360;border:1px solid #574bb0;',
 'border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}',
 '#sao-painel button:hover{background:#352c78}',
-'#sao-painel button:focus-visible,#sao-painel summary:focus-visible{outline:3px solid #f3d58f;outline-offset:3px}',
+'#sao-painel button:focus-visible,#sao-painel summary:focus-visible,#sao-painel select:focus-visible{outline:3px solid #f3d58f;outline-offset:3px}',
+'#sao-painel .sao-politica{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:6px}',
+'#sao-painel .sao-politica label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:#e2dbff}',
+'#sao-painel select{font:600 15px/1 -apple-system,sans-serif;color:#f1ecff;background:#2a2360;border:1px solid #574bb0;border-radius:12px;padding:10px 12px;min-height:44px}',
+'#sao-painel .sao-acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}',
+'#sao-painel .sao-acoes-col{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}',
+'#sao-painel .sao-status{grid-column:1/-1;color:#ffe2ae;font-weight:600;max-width:none}',
+'#sao-painel .sao-pergunta{border:1px solid rgba(255,196,92,.55);background:rgba(255,196,92,.10);border-radius:14px;padding:14px 16px;margin-top:18px}',
+'#sao-painel .sao-pergunta p{color:#ffe2ae;font-weight:600;max-width:none}',
 '#sao-painel h2:focus{outline:none}',
 '#sao-painel h2{font:700 13px/1.3 -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:30px 0 10px;color:#f3d58f;padding-top:18px;border-top:1px solid #2c2560}',
 '#sao-painel h3{font:600 15px/1.45 -apple-system,sans-serif;margin:14px 0 6px;color:#fff}',
@@ -89,7 +97,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.23';
+var VERSAO = '5.24';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -105,18 +113,163 @@ return 1 / (1 + Math.exp(-z));
 }
 var PESO_SORARE = 0.75;
 var PAR_OBRIGATORIO = false;
-var LIMIARES = { 360: 0.30, 400: 0.15, 440: 0.08, 480: 0.03 };
+var LIMIARES_BASE = { 360: 0.30, 400: 0.15, 440: 0.06, 480: 0.02 };
+var MULT_VIDAS = { 4: 0.6, 3: 0.85, 2: 1.15, 1: 1.5 };
 var NIVEIS = { 360: 3, 400: 4, 440: 5, 480: 6 };
-function limiarDe(alvoLim) { return Object.prototype.hasOwnProperty.call(LIMIARES, alvoLim) ? LIMIARES[alvoLim] : null; }
+var politicaAtual = { vidas: 4, janelas: 10 };
+var contextoCorrida = { alvo: null, taskHash: null, tCorrida: null };
+var marcasCorrida = {};
+function multFolga(folga) { return folga >= 5 ? 1.25 : folga >= 3 ? 1 : folga === 2 ? 0.75 : folga === 1 ? 0.5 : 0; }
+function limiarAdaptativo(alvoLim, vidas, janelas) {
+if (!Object.prototype.hasOwnProperty.call(LIMIARES_BASE, alvoLim)) return null;
+var base = LIMIARES_BASE[alvoLim];
+var folga = janelas - vidas;
+if (folga <= 0) return { lim: 0, base: base, folga: folga, mult: 0 };
+var mult = (MULT_VIDAS[vidas] || 1) * multFolga(folga);
+return { lim: base * mult, base: base, folga: folga, mult: mult };
+}
+function limiarInfoDe(alvoLim) { return limiarAdaptativo(alvoLim, politicaAtual.vidas, politicaAtual.janelas); }
+function limiarDe(alvoLim) { var i = limiarInfoDe(alvoLim); return i ? i.lim : null; }
 function pctLimiar(x) { return (Math.round(x * 1000) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' %'; }
 function textoLimiar(alvoLim, pLim) {
-var lim = limiarDe(alvoLim);
-if (lim === null) return null;
+var info = limiarInfoDe(alvoLim);
+if (!info) return null;
 var nivel = NIVEIS[alvoLim];
-if (pLim >= lim) return { acima: true, texto: 'Acima do limiar de ' + pctLimiar(lim) + ' (nível ' + nivel + '). Podes submeter.' };
-return { acima: false, texto: 'Não submeter ainda: ' + pctLimiar(pLim) + ' está abaixo do limiar de ' + pctLimiar(lim) + ' (nível ' + nivel + '). Plantel escondido; espera por onzes confirmados ou uma jornada melhor.' };
+var detalhe = 'nível ' + nivel + '; base ' + pctLimiar(info.base) + ' × vidas/folga';
+if (info.lim === 0) return { acima: true, texto: 'Última oportunidade: limiar de 0 % (' + detalhe + '). Submete a melhor equipa.' };
+if (pLim >= info.lim) return { acima: true, texto: 'Acima do limiar de ' + pctLimiar(info.lim) + ' (' + detalhe + '). Podes submeter.' };
+return { acima: false, texto: 'Não submeter ainda: ' + pctLimiar(pLim) + ' está abaixo do limiar de ' + pctLimiar(info.lim) + ' (' + detalhe + '). Plantel escondido; espera por onzes confirmados ou uma jornada melhor.' };
 }
 function mostrarPlantel(alvoLim, pLim) { var lim = limiarDe(alvoLim); return lim === null || pLim >= lim; }
+function fnv1a(str) {
+var h = 0x811c9dc5;
+for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+return ('0000000' + (h >>> 0).toString(16)).slice(-8);
+}
+function purgarSubmissoes(lista, agoraMs) {
+var limAnulada = agoraMs - 30 * 24 * 3600000, limResto = agoraMs - 365 * 24 * 3600000;
+return (lista || []).filter(function (sub) {
+return sub && (sub.estado === 'anulada' ? sub.tMarca >= limAnulada : sub.tMarca >= limResto);
+});
+}
+function lerSubmissoes() {
+try {
+var lista = JSON.parse(localStorage.getItem('sao-submissoes') || '[]');
+return purgarSubmissoes(Array.isArray(lista) ? lista : [], Date.now());
+} catch (e) { return []; }
+}
+function gravarSubmissoes(lista) {
+localStorage.setItem('sao-submissoes', JSON.stringify(purgarSubmissoes(lista, Date.now())));
+}
+function assinaturaSub(cartas) {
+if (!cartas || !cartas.length) return 'outra';
+var cap = cartas.filter(function (c) { return c.cap; })[0];
+return cartas.map(function (c) { return c.carta; }).sort().join(',') + '|' + (cap ? cap.carta : '');
+}
+function horaCurta(t) {
+return new Date(t).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
+}
+var r1 = function (x) { return Math.round(x * 1000) / 1000; };
+function quantisDist(arr) {
+var ord = Float32Array.from(arr).sort();
+var q = function (f) {
+var pos = f * (ord.length - 1), i = Math.floor(pos);
+return r1(ord[i] + (ord[Math.min(i + 1, ord.length - 1)] - ord[i]) * (pos - i));
+};
+return { q10: q(0.1), q25: q(0.25), q50: q(0.5), q75: q(0.75), q90: q(0.9) };
+}
+function distEquipa(e) {
+var tot = new Float32Array(SIMS), n400 = 0, n440 = 0, n480 = 0, soma = 0, soma2 = 0;
+for (var k = 0; k < SIMS; k++) {
+var t = 0;
+for (var i = 0; i < 5; i++) { var c = e.eq[i]; t += c.base[k] * (c.bonus + (i === e.cap ? 0.5 : 0)); }
+tot[k] = t; soma += t; soma2 += t * t;
+if (t >= 400) n400++;
+if (t >= 440) n440++;
+if (t >= 480) n480++;
+}
+var mediaTot = soma / SIMS;
+return { pAlvos: { '400': r1(n400 / SIMS), '440': r1(n440 / SIMS), '480': r1(n480 / SIMS) },
+dp: r1(Math.sqrt(Math.max(0, soma2 / SIMS - mediaTot * mediaTot))), quantis: quantisDist(tot) };
+}
+function cartasRegisto(e) {
+return e.eq.map(function (c, t) {
+return { carta: c.carta, slug: c.slug, pos: c.pos, jogo: String(c.g.id).replace('Game:', ''),
+dj: c.g.data.getTime(), bonus: c.bonus, cap: t === e.cap, proj: c.g.proj,
+start: c.g.start == null ? null : c.g.start,
+pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
+pHist: c.m.pHist === null ? null : r1(c.m.pHist), pTit: r1(c.m.pTit),
+mu: r1(c.m.mu), media: r1(c.mb), dp: r1(Math.sqrt(c.vb)) };
+});
+}
+function registarSubmissao(desc) {
+var alvoSub = contextoCorrida.alvo, taskHash = contextoCorrida.taskHash;
+var cartas = desc.tipo === 'outra' ? [] : cartasRegisto(desc.res);
+var chave = assinaturaSub(cartas) + '|' + alvoSub;
+var lista = lerSubmissoes();
+var existente = null;
+lista.forEach(function (sub) {
+if (sub.estado !== 'anulada' && sub.tCorrida === contextoCorrida.tCorrida &&
+assinaturaSub(sub.cartas) + '|' + sub.alvo === chave) existente = sub;
+});
+if (existente) { marcasCorrida[chave] = existente.id; return { sub: existente, jaExistia: true }; }
+var anteriores = lista.filter(function (sub) {
+return sub.estado !== 'anulada' && (taskHash ? sub.taskHash === taskHash : sub.alvo === alvoSub);
+}).length;
+var info = limiarInfoDe(alvoSub);
+var dist = distEquipa(desc.res);
+var horiz = HORIZONTES[desc.horizonteIdx] || HORIZONTES[0];
+var sub = {
+id: 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+tMarca: Date.now(), tCorrida: contextoCorrida.tCorrida,
+alvo: alvoSub, nivel: NIVEIS[alvoSub] || null,
+limiar: info ? r1(info.lim) : null, limiarBase: info ? info.base : null,
+vidas: politicaAtual.vidas, janelas: politicaAtual.janelas,
+p: r1(desc.res.p), pAlvos: dist.pAlvos, media: r1(desc.res.media), dp: dist.dp, quantis: dist.quantis,
+tipo: desc.tipo,
+horizonte: { idx: desc.horizonteIdx, nome: horiz.nome, horas: horiz.horas === Infinity ? null : horiz.horas },
+vidaInferida: 1 + anteriores, vidaFonte: taskHash ? 'contagem-task' : 'contagem-alvo',
+taskHash: taskHash,
+abaixoLimiar: info ? desc.res.p < info.lim : false,
+estado: 'marcada', v: VERSAO, cartas: cartas
+};
+lista.push(sub);
+gravarSubmissoes(lista);
+marcasCorrida[chave] = sub.id;
+return { sub: sub, jaExistia: false };
+}
+function mudarEstadoSubmissao(id, estado) {
+var lista = lerSubmissoes(), achou = null;
+lista.forEach(function (sub) { if (sub.id === id) { sub.estado = estado; sub.tEstado = Date.now(); achou = sub; } });
+if (achou) gravarSubmissoes(lista);
+return achou;
+}
+function avaliarConfirmacoes(lista, poolCartas, taskHash, agoraMs) {
+var confirmadas = [], perguntas = [], alterou = false;
+if (!taskHash) return { confirmadas: confirmadas, perguntas: perguntas, alterou: false };
+lista.forEach(function (sub) {
+if (sub.estado !== 'marcada' || sub.taskHash !== taskHash || !sub.cartas || !sub.cartas.length) return;
+if (sub.cartas.some(function (c) { return c.dj <= agoraMs; })) return;
+var presentes = sub.cartas.filter(function (c) { return poolCartas[c.carta]; }).length;
+if (presentes === 0) {
+sub.estado = 'confirmada-auto'; sub.tEstado = agoraMs; alterou = true; confirmadas.push(sub);
+} else if (presentes === sub.cartas.length) perguntas.push(sub);
+});
+return { confirmadas: confirmadas, perguntas: perguntas, alterou: alterou };
+}
+function carregarPolitica(alvoPol, taskHash, lista) {
+try {
+var guardada = JSON.parse(localStorage.getItem('sao-politica') || 'null');
+if (guardada && guardada.alvo === alvoPol &&
+guardada.vidas >= 1 && guardada.vidas <= 4 && guardada.janelas >= 1 && guardada.janelas <= 14) {
+return { vidas: guardada.vidas, janelas: guardada.janelas };
+}
+} catch (e) {  }
+var contagem = (lista || []).filter(function (sub) {
+return sub.estado !== 'anulada' && (taskHash ? sub.taskHash === taskHash : sub.alvo === alvoPol);
+}).length;
+return { vidas: Math.max(1, 4 - contagem), janelas: 10 };
+}
 function parDoClube(eq) {
 for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
 var x = eq[a], y = eq[b];
@@ -229,6 +382,46 @@ var bCap = Math.round((capC.bonus - 1) * 100);
 return 'Capitão: ' + capC.nome + (bCap ? ' (+' + bCap + ' % de bónus)' : '') +
 (seg ? '. Alternativa: ' + eq[seg.t].nome + ' (' + pct(seg.p) + ').' : '.');
 }
+function criarBotaoMarca(desc, statusEl) {
+var bt = no('button', '', desc.texto);
+bt.type = 'button';
+bt.setAttribute('aria-label', desc.aria);
+var idMarcado = null;
+bt.onclick = function () {
+if (idMarcado) {
+try {
+mudarEstadoSubmissao(idMarcado, 'anulada');
+Object.keys(marcasCorrida).forEach(function (k) { if (marcasCorrida[k] === idMarcado) delete marcasCorrida[k]; });
+idMarcado = null;
+bt.textContent = desc.texto;
+bt.setAttribute('aria-label', desc.aria);
+statusEl.textContent = 'Registo anulado.';
+} catch (e) {
+statusEl.textContent = 'Não consegui anular o registo (sem espaço no Chrome?). Tenta outra vez.';
+}
+return;
+}
+try {
+var r = registarSubmissao(desc);
+idMarcado = r.sub.id;
+bt.textContent = 'Desfazer este registo';
+bt.setAttribute('aria-label', 'Desfazer este registo de submissão');
+statusEl.textContent = r.jaExistia
+? 'Esta equipa já estava registada às ' + horaCurta(r.sub.tMarca) + '.'
+: 'Registado às ' + horaCurta(r.sub.tMarca) + ': ' + desc.rotuloConfirmacao + '. Se não chegares a submeter, carrega em Desfazer este registo.';
+} catch (e) {
+statusEl.textContent = 'Não consegui registar a submissão (sem espaço no Chrome?). Tenta outra vez.';
+}
+};
+return bt;
+}
+function ariaMarca(prefixo, nomeOpcao, res, alvoAria) {
+var info = limiarInfoDe(alvoAria);
+var texto = prefixo + ': ' + nomeOpcao + ', ' + pctLimiar(res.p) + ' de passar o alvo de ' + alvoAria +
+', capitão ' + res.eq[res.cap].nome;
+if (info && res.p < info.lim) texto += ', abaixo do limiar de ' + pctLimiar(info.lim);
+return texto + '.';
+}
 function render(blocos) {
 painel();
 var c = document.getElementById('sao-corpo');
@@ -262,6 +455,57 @@ pLimiar.setAttribute('role', 'alert');
 r.appendChild(pLimiar);
 }
 if (mostrarPlantel(v.alvo, v.p)) r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
+if (v.conselhoTarde) r.appendChild(no('p', 'sao-conselho', v.conselhoTarde));
+(v.confirmacoes || []).forEach(function (textoConf) { r.appendChild(no('p', 'sao-conselho', textoConf)); });
+var statusResumo = no('p', 'sao-status', '');
+statusResumo.setAttribute('role', 'status');
+if (limiarInfoDe(v.alvo)) {
+var divPol = no('div', 'sao-politica');
+var fazerSelect = function (rotulo, valores, atual, aoMudar) {
+var lab = no('label', '', rotulo);
+var sel = document.createElement('select');
+valores.forEach(function (val) {
+var op = document.createElement('option');
+op.value = String(val); op.textContent = String(val);
+if (val === atual) op.selected = true;
+sel.appendChild(op);
+});
+sel.onchange = function () { aoMudar(parseInt(sel.value, 10)); };
+lab.appendChild(sel);
+return lab;
+};
+var guardarPolitica = function () {
+try {
+localStorage.setItem('sao-politica', JSON.stringify(
+{ vidas: politicaAtual.vidas, janelas: politicaAtual.janelas, alvo: v.alvo }));
+statusResumo.textContent = 'Guardado. Volta a correr o marcador para aplicar o novo limiar.';
+} catch (e) {
+statusResumo.textContent = 'Não consegui guardar (sem espaço no Chrome?).';
+}
+};
+divPol.appendChild(fazerSelect('Vidas restantes neste nível', [1, 2, 3, 4], politicaAtual.vidas,
+function (val) { politicaAtual.vidas = val; guardarPolitica(); }));
+divPol.appendChild(fazerSelect('Janelas de jogos até ao fim',
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], politicaAtual.janelas,
+function (val) { politicaAtual.janelas = val; guardarPolitica(); }));
+r.appendChild(divPol);
+}
+var acoes = no('div', 'sao-acoes');
+var acimaLimiar = mostrarPlantel(v.alvo, v.p);
+acoes.appendChild(criarBotaoMarca({
+texto: acimaLimiar ? 'Submeti a equipa recomendada' : 'Submeti mesmo assim a equipa recomendada',
+aria: ariaMarca('Submeti a equipa recomendada', HORIZONTES[v.horizonteIdx].nome.toLowerCase(), v.res, v.alvo),
+tipo: 'melhor', res: v.res, horizonteIdx: v.horizonteIdx,
+rotuloConfirmacao: 'equipa recomendada para o alvo de ' + v.alvo + ', capitão ' + v.res.eq[v.res.cap].nome
+}, statusResumo));
+acoes.appendChild(criarBotaoMarca({
+texto: 'Submeti outra equipa',
+aria: 'Submeti outra equipa, diferente da recomendada de ' + pctLimiar(v.p) + ' de passar o alvo de ' + v.alvo + '.',
+tipo: 'outra', res: v.res, horizonteIdx: v.horizonteIdx,
+rotuloConfirmacao: 'outra equipa para o alvo de ' + v.alvo + ' (recomendação era ' + pctLimiar(v.p) + ')'
+}, statusResumo));
+r.appendChild(acoes);
+r.appendChild(statusResumo);
 c.appendChild(r);
 } else if (tipo === 'equipa') {
 var par = PAR_OBRIGATORIO && parDoClube(v.eq);
@@ -273,6 +517,46 @@ ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''),
 c.appendChild(ul);
 var ultimo = new Date(Math.max.apply(null, v.eq.map(function (cc) { return cc.g.data.getTime(); })));
 c.appendChild(no('p', 'sao-rodape', 'Cartas livres depois do jogo de ' + hora(ultimo) + '.'));
+if (b[2]) {
+var statusEq = no('p', 'sao-status', '');
+statusEq.setAttribute('role', 'status');
+var acoesEq = no('div', 'sao-acoes-col');
+acoesEq.appendChild(criarBotaoMarca({
+texto: 'Submeti esta equipa',
+aria: ariaMarca('Submeti esta equipa', b[2].nomeOpcao, v, contextoCorrida.alvo),
+tipo: b[2].tipo, res: v, horizonteIdx: b[2].horizonteIdx,
+rotuloConfirmacao: b[2].nomeOpcao + ' para o alvo de ' + contextoCorrida.alvo + ', capitão ' + v.eq[v.cap].nome
+}, statusEq));
+c.appendChild(acoesEq);
+c.appendChild(statusEq);
+}
+} else if (tipo === 'confirmacaoAuto') {
+c.appendChild(no('p', 'sao-nota', v));
+} else if (tipo === 'perguntaSubmissao') {
+var divP = no('section', 'sao-pergunta');
+divP.appendChild(no('p', '', 'Marcaste a equipa de ' + horaCurta(v.tMarca) +
+', mas as cartas continuam livres. Submeteste mesmo?'));
+var statusP = no('p', 'sao-status', '');
+statusP.setAttribute('role', 'status');
+var acoesP = no('div', 'sao-acoes-col');
+var btSim = no('button', '', 'Sim, submeti'); btSim.type = 'button';
+var btNao = no('button', '', 'Não, anula o registo'); btNao.type = 'button';
+var responder = function (estadoNovo, mensagem) {
+try {
+mudarEstadoSubmissao(v.id, estadoNovo);
+btSim.disabled = true; btNao.disabled = true;
+statusP.textContent = mensagem;
+} catch (e) {
+statusP.textContent = 'Não consegui guardar a resposta (sem espaço no Chrome?). Tenta outra vez.';
+}
+};
+btSim.onclick = function () { responder('confirmada-manual', 'Confirmado: submissão registada.'); };
+btNao.onclick = function () { responder('anulada', 'Registo anulado.'); };
+acoesP.appendChild(btSim);
+acoesP.appendChild(btNao);
+divP.appendChild(acoesP);
+divP.appendChild(statusP);
+c.appendChild(divP);
 } else if (tipo === 'linha') {
 c.appendChild(no('p', 'sao-linha', v));
 } else if (tipo === 'registo') {
@@ -284,8 +568,12 @@ bt.type = 'button';
 var est = no('p', '', '');
 est.setAttribute('role', 'status');
 bt.onclick = function () {
-var txt = localStorage.getItem('sao-registo') || '';
-function feito() { est.textContent = 'Registo copiado: ' + v + ' previsões.'; }
+var regAtual = { jog: {}, eq: [] };
+try { regAtual = JSON.parse(localStorage.getItem('sao-registo') || '{"jog":{},"eq":[]}'); } catch (e) {  }
+var subs = lerSubmissoes();
+var txt = JSON.stringify({ v: 2, jog: regAtual.jog || {}, eq: regAtual.eq || [], sub: subs });
+var nPrev = Object.keys(regAtual.jog || {}).length;
+function feito() { est.textContent = 'Registo copiado: ' + nPrev + ' previsões e ' + subs.length + ' submissões.'; }
 function alternativa() {
 var ta = document.createElement('textarea');
 ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
@@ -348,6 +636,7 @@ var v = o.variables || {};
 return v.taskId && v.filters && v.filters.positions;
 });
 if (!q) { render([['h2', 'Otimizador Arcade'], ['p', 'Não estás no compositor de equipa. No tabuleiro do Arcade, abre o nível que queres jogar e carrega em Adicionar equipa. Depois volta a abrir o marcador.']]); return; }
+var taskHash = q.variables.taskId ? fnv1a(String(q.variables.taskId)) : null;
 estado('A ler as tuas cartas elegíveis para este nível...');
 var cartas = [], alvo = null;
 var posicoes = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
@@ -390,6 +679,17 @@ after = b.pageInfo.endCursor;
 }
 }
 var agora = Date.now();
+var poolCartas = {};
+cartas.forEach(function (c) { poolCartas[c.carta] = 1; });
+var submissoesLista = lerSubmissoes();
+var avaliacaoConf = avaliarConfirmacoes(submissoesLista, poolCartas, taskHash, agora);
+if (avaliacaoConf.alterou) { try { gravarSubmissoes(submissoesLista); } catch (e) {  } }
+var confirmacoesAuto = avaliacaoConf.confirmadas.map(function (sub) {
+return 'Submissão das ' + horaCurta(sub.tMarca) + ' confirmada: as cartas já não estão livres.';
+});
+var perguntasSubmissao = avaliacaoConf.perguntas;
+politicaAtual = carregarPolitica(alvo, taskHash, submissoesLista);
+contextoCorrida = { alvo: alvo, taskHash: taskHash, tCorrida: agora };
 var maxH = HORIZONTES[HORIZONTES.length - 1].horas;
 cartas = cartas.filter(function (c) {
 var t = c.g.data.getTime();
@@ -747,9 +1047,21 @@ var blocos = [];
 var conselho = pelo1 >= pSeq - 0.03
 ? 'Conselho: submete as vidas todas já. Ganhas tempo e perdes pouca probabilidade.'
 : 'Conselho: joga uma vida de cada vez. As vidas 2 a 4 do plano são mais fracas, porque não podem repetir as melhores cartas. Volta a correr o otimizador antes de cada vida.';
+var eqRec = resultados[idx].eq;
+var todasConfirmadas = eqRec.every(function (c) { return c.g.start != null && c.g.start >= 9900; });
+var primeiroJogo = Math.min.apply(null, eqRec.map(function (c) { return c.g.data.getTime(); }));
+var conselhoTarde = null;
+if (todasConfirmadas) conselhoTarde = 'Onzes confirmados nas cartas recomendadas.';
+else if (primeiroJogo - agora > 90 * 60000) {
+var premioTarde = { 360: '7,8', 400: '3,1', 440: '1,0' }[alvo];
+conselhoTarde = 'Vale esperar pelos onzes confirmados antes de submeter (prémio estimado ' +
+(premioTarde ? '+' + premioTarde + ' p.p. neste alvo' : 'positivo neste alvo') +
+') e voltar a correr o otimizador depois. Entre equipas equivalentes, prefere jogos tardios.';
+}
 blocos.push(['resumo', {
 alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
-pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho
+pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho,
+res: resultados[idx], horizonteIdx: idx, conselhoTarde: conselhoTarde, confirmacoes: confirmacoesAuto
 }]);
 if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos; parte dos dados veio da memória. Espera uns 10 minutos e volta a correr.']);
 if (semHist > slugs.length / 2) blocos.push(['p', 'Aviso: sem histórico de ' + semHist + ' jogadores; resultado menos fiável.']);
@@ -768,7 +1080,7 @@ continue;
 }
 if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Abaixo do limiar — plantel escondido.']); continue; }
 jaMostradas[ch] = hh + 1;
-blocos.push(['equipa', rr]);
+blocos.push(['equipa', rr, { tipo: 'horizonte' + (hh + 1), horizonteIdx: hh, nomeOpcao: HORIZONTES[hh].nome.toLowerCase() }]);
 if (rr.adv) {
 blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
 (rr.adv.alt ? ' Sem adversários: ' + pct(rr.adv.alt.p) + '.' : '')]);
@@ -782,11 +1094,12 @@ blocos.push(['p', 'Sem repetir cartas; a vida 1 é a opção ' + (idx + 1) + '. 
 plano.forEach(function (e, n) {
 if (n === 0) return;
 blocos.push(['h3', 'Vida ' + (n + 1) + ' · ' + pct(e.p) + ' sozinha · +' + pct(e.ganho) + ' ao plano']);
-if (mostrarPlantel(alvo, e.p)) blocos.push(['equipa', e]);
+if (mostrarPlantel(alvo, e.p)) blocos.push(['equipa', e, { tipo: 'vida' + (n + 1), horizonteIdx: Math.max(idx, HORIZONTES.length - 2), nomeOpcao: 'vida ' + (n + 1) + ' do plano' }]);
 else blocos.push(['p', 'Abaixo do limiar — plantel escondido.']);
 });
 }
 blocos.push(['notas', 'Simulação de 20 mil cenários por jogador, com as previsões e a titularidade do Sorare, o histórico dos últimos 10 jogos e os golos esperados das odds. «Na equipa» é o contributo médio de cada carta, já com risco de não ser titular, bónus e extra de capitão; somando as 5 obtém-se a média esperada. O capitão é o que dá maior probabilidade de passar. Detalhes no LEIA-ME do repositório.']);
+perguntasSubmissao.slice().reverse().forEach(function (sub) { blocos.unshift(['perguntaSubmissao', sub]); });
 window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 var nRegisto = 0;
 try {
@@ -798,29 +1111,6 @@ var limite = agoraT - 60 * 24 * 3600000;
 var limiteCand = agoraT - 14 * 24 * 3600000;
 Object.keys(reg.jog).forEach(function (k) { if (reg.jog[k].dj < limite) delete reg.jog[k]; });
 reg.eq = reg.eq.filter(function (e) { return e.t >= limite && !(e.tipo === 'candidata' && e.t < limiteCand); });
-var r1 = function (x) { return Math.round(x * 1000) / 1000; };
-var quantis = function (arr) {
-var ord = Float32Array.from(arr).sort();
-var q = function (f) {
-var pos = f * (ord.length - 1), i = Math.floor(pos);
-return r1(ord[i] + (ord[Math.min(i + 1, ord.length - 1)] - ord[i]) * (pos - i));
-};
-return { q10: q(0.1), q25: q(0.25), q50: q(0.5), q75: q(0.75), q90: q(0.9) };
-};
-var distEquipa = function (e) {
-var tot = new Float32Array(SIMS), n400 = 0, n440 = 0, n480 = 0, soma = 0, soma2 = 0;
-for (var k = 0; k < SIMS; k++) {
-var t = 0;
-for (var i = 0; i < 5; i++) { var c = e.eq[i]; t += c.base[k] * (c.bonus + (i === e.cap ? 0.5 : 0)); }
-tot[k] = t; soma += t; soma2 += t * t;
-if (t >= 400) n400++;
-if (t >= 440) n440++;
-if (t >= 480) n480++;
-}
-var media = soma / SIMS;
-return { pAlvos: { '400': r1(n400 / SIMS), '440': r1(n440 / SIMS), '480': r1(n480 / SIMS) },
-dp: r1(Math.sqrt(Math.max(0, soma2 / SIMS - media * media))), quantis: quantis(tot) };
-};
 var assinatura = function (e) {
 return e.eq.map(function (c) { return c.carta; }).sort().join(',') + '|' + e.eq[e.cap].carta;
 };
@@ -840,7 +1130,7 @@ pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
 pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
 dp: r1(Math.sqrt(c.vb)), minutosAteJogo: minutos, fase: minutos <= 90 ? 'perto-do-jogo' : 'antes',
 carta: c.carta, bonus: c.bonus, v: VERSAO };
-if (comQuantis.has(c)) registoJog.quantis = quantis(c.base);
+if (comQuantis.has(c)) registoJog.quantis = quantisDist(c.base);
 reg.jog[c.slug + '|' + idj] = registoJog;
 };
 escolhidas.forEach(guardaJogador);
@@ -850,14 +1140,7 @@ if (!e) return;
 var dist = distEquipa(e);
 var registoEq = { t: agoraT, tipo: tipo, alvo: alvo, p: r1(e.p), ganho: r1(e.ganho == null ? e.p : e.ganho), media: r1(e.media),
 pAlvos: dist.pAlvos, dp: dist.dp, quantis: dist.quantis, v: VERSAO,
-cartas: e.eq.map(function (c, t) {
-return { slug: c.slug, jogo: String(c.g.id).replace('Game:', ''), bonus: c.bonus, cap: t === e.cap,
-pos: c.pos, dj: c.g.data.getTime(), proj: c.g.proj,
-start: c.g.start == null ? null : c.g.start,
-pSorare: c.m.pSorare === null ? null : r1(c.m.pSorare),
-pHist: c.m.pHist === null ? null : r1(c.m.pHist), pTit: r1(c.m.pTit),
-mu: r1(c.m.mu), media: r1(c.mb), dp: r1(Math.sqrt(c.vb)) };
-}) };
+cartas: cartasRegisto(e) };
 if (ordem) registoEq.ordem = ordem;
 reg.eq.push(registoEq);
 };
