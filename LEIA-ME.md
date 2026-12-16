@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.25)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.26)
+
+- Versão 5.26 (16/12/2026): conselho de decidir tarde corrigido para a versão realista (teste `tarde-realista.txt`, objeção de Fabio: depois de um jogo começar não se substituem cartas). O prazo é o primeiro jogo da equipa; à submissão só os onzes dos jogos que começam logo a seguir estão confirmados. Prémio sequencial medido ≈ +1/+2/0 p.p. a 360/400/440, não os +7,8/+3,1/+1,0 do teste sem restrição de horas. O resumo passa a dizer a hora do primeiro jogo, a dispersão em horas e quantas das 5 cartas terão onze conhecido, e aconselha correr de novo ~1 h antes do primeiro jogo / no lote seguinte se a equipa for só de jogos tardios. Forçar alinhamento não compensa (medido); é só desempate.
 
 - Versão 5.25 (16/12/2026), a pedido de Fabio: o marcador passa a pedir as vidas da tarefa na mesma query do compositor (`remainingLineupsCount`, `maxLineupsCount`, `pendingLineupsCount`, `lockedLineupsCount`, fragmentos em `ThresholdPickerTask`/`CareerStep` do esquema público da API GraphQL), clonando a AST da query da página. Se o pedido aumentado falhar, recua automaticamente para a query original e as vidas voltam ao seletor manual/contagem de submissões. Quando a API responde, o seletor de vidas fica preenchido com as restantes reais e o resumo diz «Vidas lidas do Sorare: N restantes…». Sem credenciais nem chaves: corre na sessão autenticada da página. Falta validar na conta real; se não funcionar, retroceder para a 5.24.
 

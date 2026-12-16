@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.25
+/* Otimizador Arcade Sorare - v5.26
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -126,7 +126,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.25';
+  var VERSAO = '5.26';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -1204,17 +1204,29 @@
   var conselho = pelo1 >= pSeq - 0.03
     ? 'Conselho: submete as vidas todas já. Ganhas tempo e perdes pouca probabilidade.'
     : 'Conselho: joga uma vida de cada vez. As vidas 2 a 4 do plano são mais fracas, porque não podem repetir as melhores cartas. Volta a correr o otimizador antes de cada vida.';
-  // decidir tarde: premio de esperar pelos onzes confirmados (teste de 16/12/2026)
+  // decidir tarde, versao realista (teste tarde-realista de 16/12/2026): o prazo e o primeiro
+  // jogo da equipa; a submissao so os onzes dos jogos que comecam logo a seguir estao confirmados.
+  // Premio sequencial medido: cerca de +1 p.p. a 360, +2 a 400, 0 a 440 (nao os +7,8/+3,1/+1,0
+  // do teste sem restricao de horas). Forcar alinhamento nao compensa; e so desempate.
   var eqRec = resultados[idx].eq;
   var todasConfirmadas = eqRec.every(function (c) { return c.g.start != null && c.g.start >= 9900; });
-  var primeiroJogo = Math.min.apply(null, eqRec.map(function (c) { return c.g.data.getTime(); }));
+  var temposRec = eqRec.map(function (c) { return c.g.data.getTime(); });
+  var primeiroJogo = Math.min.apply(null, temposRec);
+  var ultimoJogo = Math.max.apply(null, temposRec);
+  var dispersaoH = Math.round((ultimoJogo - primeiroJogo) / 3600000);
+  var confirmaveis = eqRec.filter(function (c) { return c.g.data.getTime() <= primeiroJogo + 30 * 60000; }).length;
   var conselhoTarde = null;
   if (todasConfirmadas) conselhoTarde = 'Onzes confirmados nas cartas recomendadas.';
   else if (primeiroJogo - agora > 90 * 60000) {
-    var premioTarde = { 360: '7,8', 400: '3,1', 440: '1,0' }[alvo];
-    conselhoTarde = 'Vale esperar pelos onzes confirmados antes de submeter (prémio estimado ' +
-      (premioTarde ? '+' + premioTarde + ' p.p. neste alvo' : 'positivo neste alvo') +
-      ') e voltar a correr o otimizador depois. Entre equipas equivalentes, prefere jogos tardios.';
+    var premioTarde = { 360: 'cerca de +1 p.p.', 400: 'cerca de +2 p.p.', 440: 'cerca de 0 p.p.' }[alvo];
+    conselhoTarde = 'Não submetas já: corre outra vez cerca de 1 hora antes do primeiro jogo (' +
+      hora(new Date(primeiroJogo)) + '). Jogos dispersos por ' + dispersaoH + ' h; à submissão só ' +
+      confirmaveis + ' de 5 cartas terão onze conhecido. Prémio realista de esperar: ' +
+      (premioTarde || 'pequeno') + ' neste alvo. Se a equipa for só de jogos tardios, volta a correr no lote seguinte.';
+  } else if (primeiroJogo - agora > 0) {
+    conselhoTarde = 'Primeiro jogo às ' + hora(new Date(primeiroJogo)) +
+      ': é o prazo de decisão desta equipa. Jogos dispersos por ' + dispersaoH + ' h; só ' +
+      confirmaveis + ' de 5 cartas terão onze conhecido à submissão.';
   }
   blocos.push(['resumo', {
     alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
