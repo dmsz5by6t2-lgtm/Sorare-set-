@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.28
+/* Otimizador Arcade Sorare - v5.29
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -19,6 +19,10 @@
      (fragmentos ThresholdPickerTask/CareerStep), sempre com recuo automatico para a query original se falhar.
    - Pre-visualizacao oficial da equipa recomendada (previewSo5Lineup), so acima do limiar: valida a
      equipa e mostra bonus/multiplicador oficiais; falha ou demora nao bloqueia a recomendacao.
+   - Estrutura da campanha (group.campaigns/parentTask), probabilidade oficial de completar
+     (postSnapshotCompletionProbability, enum) e recomendacao do Sorare (topRecommendations) para
+     calibracao, e suspensoes ativas do banco excluidas da pre-selecao (v5.29, autorizacao de Fabio
+     para adicionar mais-valias explicando o porque); locked so e contado, semantica ambigua.
    - Registo da equipa submetida (chave sao-submissoes): marca de um toque antes de construir,
      confirmacao automatica pelo desaparecimento das cartas do pool e fusao com as equipas
      submetidas lidas da API, desfecho calculado pelo analisador.
@@ -131,7 +135,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.28';
+  var VERSAO = '5.29';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -455,6 +459,138 @@
       return { indisponivel: true };
     }
   }
+  // Campanha, calibracao oficial e suspensoes (v5.29). Funcoes puras; pedidos com recuo/falha silenciosa.
+  function normalizarCampanhaApi(task, alvoAtual) {
+    if (!task) return null;
+    var campanhas = task.group && Array.isArray(task.group.campaigns) ? task.group.campaigns : [];
+    if (!campanhas.length && task.myTask && task.myTask.group && Array.isArray(task.myTask.group.campaigns)) {
+      campanhas = task.myTask.group.campaigns;
+    }
+    var melhor = null;
+    campanhas.forEach(function (c) {
+      if (!c || !Array.isArray(c.steps)) return;
+      var alvos = c.steps.map(function (st) { return st && st.target; })
+        .filter(function (t) { return typeof t === 'number' && isFinite(t); });
+      if (!alvos.length) return;
+      var endMs = c.endDate ? Date.parse(c.endDate) : NaN;
+      var cand = { nome: c.name || null, endMs: isFinite(endMs) ? endMs : null, alvos: alvos };
+      // preferir a campanha que contem o alvo atual; entre essas, a que acaba mais cedo
+      var contem = alvos.indexOf(alvoAtual) >= 0;
+      if (!melhor || (contem && !melhor.contem) ||
+          (contem === melhor.contem && cand.endMs && (!melhor.endMs || cand.endMs < melhor.endMs))) {
+        cand.contem = contem; melhor = cand;
+      }
+    });
+    var pai = task.parentTask || task.myTask || null;
+    var nivel = typeof task.level === 'number' ? task.level : null;
+    if (!melhor && !pai && nivel === null) return null;
+    return { nome: melhor ? melhor.nome : null, endMs: melhor ? melhor.endMs : null,
+      alvos: melhor ? melhor.alvos : [], nivel: nivel,
+      paiTitulo: pai && pai.title ? pai.title : null,
+      paiAlvo: pai && typeof pai.target === 'number' ? pai.target : null };
+  }
+  function textoCampanhaApi(camp, alvoAtual, formatarData) {
+    if (!camp) return null;
+    var partes = [];
+    if (camp.alvos && camp.alvos.length) {
+      var idx = camp.alvos.indexOf(alvoAtual);
+      var rotulos = camp.alvos.map(function (t, i) { return t + (i === idx ? ' (atual)' : ''); });
+      partes.push('níveis ' + rotulos.join(' → '));
+      if (idx >= 0 && idx + 1 < camp.alvos.length) partes.push('próximo alvo ' + camp.alvos[idx + 1]);
+    } else if (camp.nivel !== null) {
+      partes.push('nível ' + camp.nivel + ', alvo ' + alvoAtual);
+    }
+    if (camp.endMs && formatarData) partes.push('fim em ' + formatarData(camp.endMs));
+    if (!partes.length) return null;
+    return 'Campanha' + (camp.nome ? ' ' + camp.nome : '') + ': ' + partes.join('; ') + '.';
+  }
+  function textoProbabilidadeOficial(valor, pNossa) {
+    var mapa = { IMPOSSIBLE: 'impossível', POSSIBLE: 'possível', UNLIKELY: 'improvável' };
+    if (!valor || !mapa[valor]) return null;
+    var texto = 'Sorare diz que completar este nível é «' + mapa[valor] + '»';
+    if (typeof pNossa === 'number' && isFinite(pNossa)) {
+      texto += '; a nossa estimativa para a equipa recomendada é ' +
+        String(Math.round(pNossa * 1000) / 10).replace('.', ',') + ' %';
+    }
+    return texto + '.';
+  }
+  function compararRecomendacaoOficial(recomendacoes, eqNossa) {
+    if (!Array.isArray(recomendacoes) || !recomendacoes.length || !Array.isArray(eqNossa)) return null;
+    var oficiais = recomendacoes.slice().sort(function (a, b) {
+      return ((a && a.ranking) || 99) - ((b && b.ranking) || 99);
+    }).slice(0, 5).map(function (r) {
+      var jogador = (r && r.anyPlayer) || {};
+      return { slug: jogador.slug || r.playerSlug || null, nome: jogador.displayName || r.playerSlug || '?' };
+    }).filter(function (r) { return r.slug; });
+    if (!oficiais.length) return null;
+    var nossos = {};
+    eqNossa.forEach(function (c) { nossos[c.slug] = 1; });
+    var diferentes = oficiais.filter(function (r) { return !nossos[r.slug]; });
+    if (!diferentes.length) return 'A recomendação do Sorare coincide com a nossa equipa.';
+    return 'Recomendação do Sorare difere em ' + diferentes.length + ' de ' + oficiais.length +
+      ': ' + diferentes.map(function (r) { return r.nome; }).join(', ') + '.';
+  }
+  function suspensoAtivo(noBanco) {
+    return !!(noBanco && Array.isArray(noBanco.activeSuspensions) &&
+      noBanco.activeSuspensions.some(function (susp) { return susp && susp.active; }));
+  }
+  function construirQueryRecomendacoes(campoNome, motor) {
+    function nome(valor) { return { kind: 'Name', value: valor }; }
+    function campo(n, argumentos, subcampos) {
+      var f = { kind: 'Field', name: nome(n), arguments: argumentos || [] };
+      if (subcampos) f.selectionSet = { kind: 'SelectionSet', selections: subcampos };
+      return f;
+    }
+    function tipoNomeado(valor) { return { kind: 'NamedType', name: nome(valor) }; }
+    function variavel(valor) { return { kind: 'Variable', name: nome(valor) }; }
+    function argumentoEnum(n, valor) {
+      return { kind: 'Argument', name: nome(n), value: { kind: 'EnumValue', value: valor } };
+    }
+    function selecoesRec() {
+      return [campo(campoNome, [argumentoEnum('recommendationEngine', motor), argumentoEnum('sport', 'FOOTBALL')], [
+        campo('ranking'), campo('playerSlug'),
+        campo('anyPlayer', null, [campo('slug'), campo('displayName')])
+      ])];
+    }
+    function fragmento(tipo) {
+      return { kind: 'InlineFragment', typeCondition: tipoNomeado(tipo),
+        selectionSet: { kind: 'SelectionSet', selections: selecoesRec() } };
+    }
+    return { kind: 'Document', definitions: [{
+      kind: 'OperationDefinition', operation: 'query',
+      variableDefinitions: [{ kind: 'VariableDefinition', variable: variavel('taskId'),
+        type: { kind: 'NonNullType', type: tipoNomeado('ID') } }],
+      selectionSet: { kind: 'SelectionSet', selections: [
+        campo('currentUser', null, [
+          campo('task', [{ kind: 'Argument', name: nome('id'), value: variavel('taskId') }],
+            [fragmento('ThresholdPickerTask'), fragmento('CareerStep')])
+        ])
+      ] }
+    }] };
+  }
+  async function pedirRecomendacaoOficial(clientRec, taskId, eqNossa, timeoutMs) {
+    if (!clientRec || !taskId || !Array.isArray(eqNossa)) return null;
+    var limite = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 8000;
+    var tentativas = [['topRecommendations', 'HOT_STREAK'], ['topRecommendations', 'BEST_F2P'],
+      ['highlightedRecommendations', 'HOT_STREAK']];
+    for (var i = 0; i < tentativas.length; i++) {
+      var temporizador = null;
+      try {
+        var pedido = clientRec.query({ query: construirQueryRecomendacoes(tentativas[i][0], tentativas[i][1]),
+          fetchPolicy: 'network-only', variables: { taskId: taskId } });
+        var resposta = await Promise.race([pedido,
+          new Promise(function (resolve) { temporizador = setTimeout(function () { resolve(null); }, limite); })]);
+        if (temporizador) clearTimeout(temporizador);
+        var task = resposta && resposta.data && resposta.data.currentUser && resposta.data.currentUser.task;
+        var texto = task && compararRecomendacaoOficial(task[tentativas[i][0]], eqNossa);
+        if (texto) return texto;
+      } catch (e) {
+        if (temporizador) clearTimeout(temporizador);
+        // motor/campo recusado: tenta o seguinte; falha total e silenciosa
+      }
+    }
+    return null;
+  }
   // [teste-puro-fim]
   var r1 = function (x) { return Math.round(x * 1000) / 1000; };
   function quantisDist(arr) {
@@ -767,6 +903,16 @@
             ', ' + v.prazoApi.diasElegiveis + ' dias elegíveis; janelas até ao fim: ' +
             (v.janelasApi || politicaAtual.janelas) + '.'));
         }
+        var campanhaTexto = textoCampanhaApi(v.campanhaApi, v.alvo, dataHora);
+        if (campanhaTexto) r.appendChild(no('p', 'sao-conselho', campanhaTexto));
+        var probTexto = textoProbabilidadeOficial(v.probOficialApi, v.p);
+        if (probTexto) r.appendChild(no('p', 'sao-conselho', probTexto));
+        if (v.recOficialTexto) r.appendChild(no('p', 'sao-conselho', v.recOficialTexto));
+        if (v.nSuspensas) r.appendChild(no('p', 'sao-conselho',
+          v.nSuspensas + (v.nSuspensas === 1 ? ' carta excluída' : ' cartas excluídas') + ' por suspensão ativa.'));
+        if (v.nPresas) r.appendChild(no('p', 'sao-conselho',
+          v.nPresas + (v.nPresas === 1 ? ' carta assinalada' : ' cartas assinaladas') +
+          ' como presa(s) pela API (semântica por confirmar; não excluídas).'));
         var regrasTexto = textoRegrasOficiais(v.regrasApi);
         if (regrasTexto && regrasTexto.linha) r.appendChild(no('p', 'sao-conselho', regrasTexto.linha));
         if (regrasTexto && regrasTexto.aviso) {
@@ -997,13 +1143,34 @@
     function argStr(nome, valor) {
       return { kind: 'Argument', name: { kind: 'Name', value: nome }, value: { kind: 'StringValue', value: valor, block: false } };
     }
+    function argEnum(nome, valor) {
+      return { kind: 'Argument', name: { kind: 'Name', value: nome }, value: { kind: 'EnumValue', value: valor } };
+    }
+    function selecoesCampanha() {
+      return [campo('group', null, [
+        campo('campaigns', [argEnum('sport', 'FOOTBALL')], [
+          campo('name'), campo('endDate'), campo('steps', null, [campo('target')])
+        ])
+      ])];
+    }
     function frag(tipo, selecoes) {
       return { kind: 'InlineFragment', typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: tipo } },
         selectionSet: { kind: 'SelectionSet', selections: selecoes } };
     }
-    var ast = JSON.parse(JSON.stringify(astOriginal)), feito = false;
+    var ast = JSON.parse(JSON.stringify(astOriginal)), feito = false, feitoBanco = false;
     (function procura(no) {
-      if (!no || typeof no !== 'object' || feito) return;
+      if (!no || typeof no !== 'object' || (feito && feitoBanco)) return;
+      if (!feitoBanco && no.kind === 'Field' && no.name && no.name.value === 'myFilteredBench' && no.selectionSet) {
+        no.selectionSet.selections.forEach(function (sel) {
+          if (sel.kind === 'Field' && sel.name && sel.name.value === 'nodes' && sel.selectionSet) {
+            sel.selectionSet.selections.push(campo('activeSuspensions', null,
+              [campo('active'), campo('endDate'), campo('matches')]));
+            sel.selectionSet.selections.push(frag('ThresholdPickerTaskAppearance', [campo('locked')]));
+            sel.selectionSet.selections.push(frag('TaskAppearance', [campo('locked')]));
+            feitoBanco = true;
+          }
+        });
+      }
       if (no.kind === 'Field' && no.name && no.name.value === 'task' && no.selectionSet) {
         var camposVidas = ['remainingLineupsCount', 'maxLineupsCount', 'pendingLineupsCount', 'lockedLineupsCount'];
         var selecoesRegras = function () { return [
@@ -1018,6 +1185,9 @@
           ])
         ]; };
         var selecoesThreshold = camposVidas.map(function (n) { return campo(n); }).concat(selecoesRegras());
+        selecoesThreshold.push(campo('postSnapshotCompletionProbability'));
+        selecoesThreshold.push(campo('parentTask', null, [campo('target'), campo('title')]));
+        selecoesThreshold = selecoesThreshold.concat(selecoesCampanha());
         selecoesThreshold.push(campo('expiresAt'));
         selecoesThreshold.push(campo('pickableDays',
           [argInt('first', 60), argStr('timeZone', 'Europe/Lisbon')],
@@ -1035,7 +1205,10 @@
         no.selectionSet.selections.push(campo('__typename'));
         no.selectionSet.selections.push(frag('ThresholdPickerTask', selecoesThreshold));
         no.selectionSet.selections.push(frag('CareerStep',
-          camposVidas.map(function (n) { return campo(n); }).concat(selecoesRegras())));
+          camposVidas.map(function (n) { return campo(n); }).concat(selecoesRegras()).concat([
+            campo('postSnapshotCompletionProbability'), campo('level'), campo('title'),
+            campo('myTask', null, [campo('target'), campo('title')].concat(selecoesCampanha()))
+          ])));
         feito = true; return;
       }
       Object.keys(no).forEach(function (k) {
@@ -1050,6 +1223,10 @@
   var prazoApi = null; // {expiresAtMs, diasElegiveis} quando a API responde (so ThresholdPickerTask)
   var lineupsApi = null; // taskLineups crus da API, fundidos depois no sao-submissoes
   var regrasApi = null; // engineConfiguration + titulos de displayedTypedRules
+  var campanhaApi = null; // estrutura da campanha lida da tarefa (v5.29)
+  var probOficialApi = null; // enum postSnapshotCompletionProbability (v5.29)
+  var excluidasSuspensao = {}; // cartas excluidas por suspensao ativa (v5.29)
+  var cartasPresasApi = {}; // cartas com locked=true: so contadas, semantica ambigua (v5.29)
   estado('A ler as tuas cartas elegíveis para este nível...');
   var cartas = [], alvo = null;
   var posicoes = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
@@ -1065,7 +1242,7 @@
         r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
       } catch (e) {
         if (queryUsada === q.query) throw e;
-        queryUsada = q.query; vidasApi = null; prazoApi = null; lineupsApi = null; regrasApi = null; // recuo: query original, sem campos extra
+        queryUsada = q.query; vidasApi = null; prazoApi = null; lineupsApi = null; regrasApi = null; campanhaApi = null; probOficialApi = null; excluidasSuspensao = {}; cartasPresasApi = {}; // recuo: query original, sem campos extra
         r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
       }
       var task = r.data.currentUser.task;
@@ -1085,10 +1262,16 @@
       if (Array.isArray(task.taskLineups)) lineupsApi = task.taskLineups;
       var regrasLidas = normalizarRegrasApi(task);
       if (regrasLidas) regrasApi = regrasLidas;
+      var campanhaLida = normalizarCampanhaApi(task, alvo);
+      if (campanhaLida) campanhaApi = campanhaLida;
+      if (task.postSnapshotCompletionProbability) probOficialApi = task.postSnapshotCompletionProbability;
       var b = task.myFilteredBench;
       b.nodes.forEach(function (n) {
         var p = n.anyPlayer || {};
         if ((p.activeInjuries || []).length) return;
+        var slugCartaNo = (n.anyCard || {}).slug || p.slug;
+        if (n.locked) cartasPresasApi[slugCartaNo] = 1; // so contado: locked pode nao ser prisao nesta tarefa
+        if (suspensoAtivo(n)) { excluidasSuspensao[slugCartaNo] = 1; return; }
         (n.eligiblePlayerGameScores || []).forEach(function (gs) {
           var G = gs.anyGame || {};
           var st = gs.anyPlayerGameStats || {};
@@ -1567,9 +1750,15 @@
   // Pre-visualizacao oficial so quando o plantel e mostrado: abaixo do limiar nao se revela
   // nem se envia a equipa recomendada para validacao. Falha/demora nao bloqueia a recomendacao.
   var previewApi = null;
+  var recOficialTexto = null;
   if (mostrarPlantel(alvo, resultados[idx].p)) {
     estado('A confirmar a equipa recomendada no Sorare...');
-    previewApi = await pedirPreviewOficial(client, q.variables.taskId, resultados[idx], 8000);
+    var pedidosOficiais = await Promise.all([
+      pedirPreviewOficial(client, q.variables.taskId, resultados[idx], 8000),
+      pedirRecomendacaoOficial(client, q.variables.taskId, resultados[idx].eq, 8000)
+    ]);
+    previewApi = pedidosOficiais[0];
+    recOficialTexto = pedidosOficiais[1];
   }
   blocos.push(['resumo', {
     alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
@@ -1577,6 +1766,9 @@
     res: resultados[idx], horizonteIdx: idx, conselhoTarde: conselhoTarde, confirmacoes: confirmacoesAuto,
     vidasApi: vidasApi, prazoApi: prazoApi, janelasApi: janelasApi,
     regrasApi: regrasApi, previewApi: previewApi,
+    campanhaApi: campanhaApi, probOficialApi: probOficialApi, recOficialTexto: recOficialTexto,
+    nSuspensas: Object.keys(excluidasSuspensao).length,
+    nPresas: Object.keys(cartasPresasApi).length,
     resumoLineups: fusaoApi ? fusaoApi.resumo : null
   }]);
   if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos; parte dos dados veio da memória. Espera uns 10 minutos e volta a correr.']);
