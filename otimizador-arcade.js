@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.27
+/* Otimizador Arcade Sorare - v5.28
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -15,8 +15,10 @@
      teste de campanha de 16/12/2026) e esconde o plantel abaixo do limiar.
    - Conselho de decidir tarde realista: o prazo e o primeiro jogo da equipa; esperar pela
      politica sequencial vale cerca de +1/+2/0 pontos percentuais a 360/400/440 (teste de 16/12/2026).
-   - Vidas, prazo/janelas e equipas submetidas lidos da API na query do compositor (fragmentos
-     ThresholdPickerTask/CareerStep), sempre com recuo automatico para a query original se falhar.
+   - Vidas, prazo/janelas, equipas submetidas e regras oficiais lidos da API na query do compositor
+     (fragmentos ThresholdPickerTask/CareerStep), sempre com recuo automatico para a query original se falhar.
+   - Pre-visualizacao oficial da equipa recomendada (previewSo5Lineup), so acima do limiar: valida a
+     equipa e mostra bonus/multiplicador oficiais; falha ou demora nao bloqueia a recomendacao.
    - Registo da equipa submetida (chave sao-submissoes): marca de um toque antes de construir,
      confirmacao automatica pelo desaparecimento das cartas do pool e fusao com as equipas
      submetidas lidas da API, desfecho calculado pelo analisador.
@@ -129,7 +131,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.27';
+  var VERSAO = '5.28';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -298,6 +300,160 @@
       alterou = true;
     });
     return { alterou: alterou, resumo: resumo };
+  }
+
+  // Regras oficiais e pre-visualizacao da equipa (v5.28). Funcoes puras para poderem ser
+  // exercitadas fora da pagina; o pedido em si nunca bloqueia a recomendacao.
+  function formatarPercentagemFracao(x) {
+    if (typeof x !== 'number' || !isFinite(x)) return null;
+    // engineConfiguration.captain e uma fracao (0,5 = +50%); se vier ja em percentagem, nao multiplicar outra vez
+    var percentagem = Math.abs(x) > 2 ? x : x * 100;
+    return (Math.round(percentagem * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' %';
+  }
+  function normalizarRegrasApi(task) {
+    if (!task || (!task.engineConfiguration && !Array.isArray(task.displayedTypedRules))) return null;
+    var engine = task.engineConfiguration || {};
+    var titulos = [], vistos = {};
+    (task.displayedTypedRules || []).forEach(function (regra) {
+      ((regra && regra.descriptions) || []).forEach(function (descricao) {
+        var candidatos = [descricao && descricao.title];
+        ((descricao && descricao.items) || []).forEach(function (item) { candidatos.push(item && item.title); });
+        candidatos.forEach(function (titulo) {
+          if (typeof titulo !== 'string') return;
+          titulo = titulo.trim();
+          var chave = titulo.toLocaleLowerCase('pt-PT');
+          if (titulo && !vistos[chave]) { vistos[chave] = 1; titulos.push(titulo); }
+        });
+      });
+    });
+    return {
+      captain: typeof engine.captain === 'number' && isFinite(engine.captain) ? engine.captain : null,
+      collection: typeof engine.collection === 'boolean' ? engine.collection : null,
+      boost: typeof engine.boost === 'number' && isFinite(engine.boost) ? engine.boost : null,
+      xpMultiplier: typeof engine.xpMultiplier === 'number' && isFinite(engine.xpMultiplier) ? engine.xpMultiplier : null,
+      titulos: titulos
+    };
+  }
+  function textoRegrasOficiais(regras) {
+    if (!regras) return null;
+    var partes = [];
+    if (regras.captain !== null) partes.push('capitão +' + formatarPercentagemFracao(regras.captain));
+    if (regras.collection !== null) partes.push('coleção ' + (regras.collection ? 'sim' : 'não'));
+    var aviso = null;
+    if (regras.captain !== null && Math.abs(regras.captain - 0.5) > 0.000001) {
+      aviso = 'Atenção: o Sorare indica capitão de ' + formatarPercentagemFracao(regras.captain) +
+        ' e o modelo assume 50 %.';
+    }
+    return { linha: partes.length ? 'Regras oficiais: ' + partes.join(', ') + '.' : null, aviso: aviso };
+  }
+  function interpretarPreviewApi(preview) {
+    if (!preview || !Array.isArray(preview.feedbackRules)) return null;
+    var invalidas = preview.feedbackRules.filter(function (regra) { return regra && regra.state === 'INVALID'; });
+    var bonus = (Array.isArray(preview.bonuses) ? preview.bonuses : []).filter(function (b) {
+      return b && typeof b.bonusBasisPoints === 'number' && isFinite(b.bonusBasisPoints) && b.bonusBasisPoints !== 0;
+    }).map(function (b) {
+      return { key: b.key || null, title: b.title || b.key || 'Bónus',
+        percentagem: b.bonusBasisPoints / 100,
+        maxPercentagem: typeof b.maxBonusBasisPoints === 'number' ? b.maxBonusBasisPoints / 100 : null,
+        description: b.description || null };
+    });
+    var rewardMultiplier = typeof preview.rewardMultiplier === 'number' && isFinite(preview.rewardMultiplier)
+      ? preview.rewardMultiplier : null;
+    var valida = invalidas.length === 0;
+    var texto;
+    if (valida) {
+      texto = 'Pré-visualização oficial: equipa válida';
+      if (bonus.length) {
+        texto += ' · bónus ' + bonus.map(function (b) {
+          return b.title + ' +' + formatarPercentagemFracao(b.percentagem / 100);
+        }).join(', ');
+      }
+      if (rewardMultiplier !== null && Math.abs(rewardMultiplier - 1) > 0.000001) {
+        texto += ' · multiplicador de recompensa ×' +
+          String(Math.round(rewardMultiplier * 100) / 100).replace('.', ',');
+      }
+      texto += '.';
+    } else {
+      texto = 'Pré-visualização oficial: equipa inválida — ' + invalidas.map(function (regra) {
+        return regra.message || regra.ruleName || 'regra inválida';
+      }).join('; ') + '. Não submetas sem corrigir.';
+    }
+    return { valida: valida, rewardMultiplier: rewardMultiplier, bonus: bonus,
+      bonusKeys: bonus.map(function (b) { return b.key; }).filter(Boolean),
+      invalidas: invalidas.map(function (regra) {
+        return { ruleName: regra.ruleName || null, message: regra.message || null };
+      }), texto: texto };
+  }
+  function construirQueryPreview() {
+    function nome(valor) { return { kind: 'Name', value: valor }; }
+    function campo(nomeCampo, argumentos, subcampos) {
+      var f = { kind: 'Field', name: nome(nomeCampo), arguments: argumentos || [] };
+      if (subcampos) f.selectionSet = { kind: 'SelectionSet', selections: subcampos };
+      return f;
+    }
+    function tipoNomeado(valor) { return { kind: 'NamedType', name: nome(valor) }; }
+    function variavel(valor) { return { kind: 'Variable', name: nome(valor) }; }
+    function argumento(nomeArg, valor) { return { kind: 'Argument', name: nome(nomeArg), value: valor }; }
+    function selecoesPreview() {
+      return [campo('previewSo5Lineup', [argumento('appearances', variavel('apps'))], [
+        campo('rewardMultiplier'),
+        campo('feedbackRules', null, [campo('ruleName'), campo('state'), campo('message')]),
+        campo('bonuses', null, [
+          campo('key'), campo('title'), campo('bonusBasisPoints'),
+          campo('maxBonusBasisPoints'), campo('description')
+        ])
+      ])];
+    }
+    function fragmento(tipo) {
+      return { kind: 'InlineFragment', typeCondition: tipoNomeado(tipo),
+        selectionSet: { kind: 'SelectionSet', selections: selecoesPreview() } };
+    }
+    return {
+      kind: 'Document',
+      definitions: [{
+        kind: 'OperationDefinition', operation: 'query',
+        variableDefinitions: [
+          { kind: 'VariableDefinition', variable: variavel('taskId'),
+            type: { kind: 'NonNullType', type: tipoNomeado('ID') } },
+          { kind: 'VariableDefinition', variable: variavel('apps'),
+            type: { kind: 'NonNullType', type: { kind: 'ListType', type: { kind: 'NonNullType', type: tipoNomeado('So5AppearanceInput') } } } }
+        ],
+        selectionSet: { kind: 'SelectionSet', selections: [
+          campo('currentUser', null, [
+            campo('task', [argumento('id', variavel('taskId'))], [
+              fragmento('ThresholdPickerTask'), fragmento('CareerStep')
+            ])
+          ])
+        ] }
+      }]
+    };
+  }
+  function appsPreview(res) {
+    return res.eq.map(function (c, t) {
+      return { cardSlug: c.carta, captain: t === res.cap, index: t };
+    });
+  }
+  async function pedirPreviewOficial(clientPreview, taskId, res, timeoutMs) {
+    if (!clientPreview || !taskId || !res || !Array.isArray(res.eq)) return { indisponivel: true };
+    var limite = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 8000;
+    var temporizador = null;
+    try {
+      var pedido = clientPreview.query({
+        query: construirQueryPreview(), fetchPolicy: 'network-only',
+        variables: { taskId: taskId, apps: appsPreview(res) }
+      });
+      var resposta = await Promise.race([
+        pedido,
+        new Promise(function (resolve) { temporizador = setTimeout(function () { resolve(null); }, limite); })
+      ]);
+      if (temporizador) clearTimeout(temporizador);
+      var task = resposta && resposta.data && resposta.data.currentUser && resposta.data.currentUser.task;
+      var interpretada = interpretarPreviewApi(task && task.previewSo5Lineup);
+      return interpretada || { indisponivel: true };
+    } catch (e) {
+      if (temporizador) clearTimeout(temporizador);
+      return { indisponivel: true };
+    }
   }
   // [teste-puro-fim]
   var r1 = function (x) { return Math.round(x * 1000) / 1000; };
@@ -611,6 +767,23 @@
             ', ' + v.prazoApi.diasElegiveis + ' dias elegíveis; janelas até ao fim: ' +
             (v.janelasApi || politicaAtual.janelas) + '.'));
         }
+        var regrasTexto = textoRegrasOficiais(v.regrasApi);
+        if (regrasTexto && regrasTexto.linha) r.appendChild(no('p', 'sao-conselho', regrasTexto.linha));
+        if (regrasTexto && regrasTexto.aviso) {
+          var avisoCapitao = no('p', 'sao-limiar abaixo', regrasTexto.aviso);
+          avisoCapitao.setAttribute('role', 'alert');
+          r.appendChild(avisoCapitao);
+        }
+        if (v.previewApi && v.previewApi.indisponivel) {
+          r.appendChild(no('p', 'sao-conselho', 'Pré-visualização oficial indisponível.'));
+        } else if (v.previewApi && v.previewApi.texto) {
+          if (v.previewApi.valida) r.appendChild(no('p', 'sao-conselho', v.previewApi.texto));
+          else {
+            var avisoPreview = no('p', 'sao-limiar abaixo', v.previewApi.texto);
+            avisoPreview.setAttribute('role', 'alert');
+            r.appendChild(avisoPreview);
+          }
+        }
         if (v.resumoLineups && v.resumoLineups.total > 0) {
           var rl = v.resumoLineups;
           var partes = [];
@@ -807,7 +980,7 @@
   if (!q) { render([['h2', 'Otimizador Arcade'], ['p', 'Não estás no compositor de equipa. No tabuleiro do Arcade, abre o nível que queres jogar e carrega em Adicionar equipa. Depois volta a abrir o marcador.']]); return; }
 
   var taskHash = q.variables.taskId ? fnv1a(String(q.variables.taskId)) : null;
-  // v5.25-v5.27: pedir tambem vidas, prazo/janelas e equipas submetidas da tarefa (campos do
+  // v5.25-v5.28: pedir tambem vidas, prazo/janelas, equipas submetidas e regras oficiais da tarefa (campos do
   // esquema publico da API GraphQL) na mesma query do compositor, clonando a AST e juntando
   // fragmentos. expiresAt/pickableDays/taskLineups so existem em ThresholdPickerTask.
   // Se o pedido aumentado falhar, recua automaticamente para a query original da pagina
@@ -833,7 +1006,18 @@
       if (!no || typeof no !== 'object' || feito) return;
       if (no.kind === 'Field' && no.name && no.name.value === 'task' && no.selectionSet) {
         var camposVidas = ['remainingLineupsCount', 'maxLineupsCount', 'pendingLineupsCount', 'lockedLineupsCount'];
-        var selecoesThreshold = camposVidas.map(function (n) { return campo(n); });
+        var selecoesRegras = function () { return [
+          campo('engineConfiguration', null, [
+            campo('captain'), campo('collection'), campo('boost'), campo('xpMultiplier')
+          ]),
+          campo('displayedTypedRules', null, [
+            campo('key'),
+            campo('descriptions', null, [
+              campo('title'), campo('items', null, [campo('title')])
+            ])
+          ])
+        ]; };
+        var selecoesThreshold = camposVidas.map(function (n) { return campo(n); }).concat(selecoesRegras());
         selecoesThreshold.push(campo('expiresAt'));
         selecoesThreshold.push(campo('pickableDays',
           [argInt('first', 60), argStr('timeZone', 'Europe/Lisbon')],
@@ -850,7 +1034,8 @@
         ]));
         no.selectionSet.selections.push(campo('__typename'));
         no.selectionSet.selections.push(frag('ThresholdPickerTask', selecoesThreshold));
-        no.selectionSet.selections.push(frag('CareerStep', camposVidas.map(function (n) { return campo(n); })));
+        no.selectionSet.selections.push(frag('CareerStep',
+          camposVidas.map(function (n) { return campo(n); }).concat(selecoesRegras())));
         feito = true; return;
       }
       Object.keys(no).forEach(function (k) {
@@ -864,6 +1049,7 @@
   var vidasApi = null; // {restantes, maximo, pendentes, presas, tipo} quando a API responde
   var prazoApi = null; // {expiresAtMs, diasElegiveis} quando a API responde (so ThresholdPickerTask)
   var lineupsApi = null; // taskLineups crus da API, fundidos depois no sao-submissoes
+  var regrasApi = null; // engineConfiguration + titulos de displayedTypedRules
   estado('A ler as tuas cartas elegíveis para este nível...');
   var cartas = [], alvo = null;
   var posicoes = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
@@ -879,7 +1065,7 @@
         r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
       } catch (e) {
         if (queryUsada === q.query) throw e;
-        queryUsada = q.query; vidasApi = null; prazoApi = null; lineupsApi = null; // recuo: query original, sem campos extra
+        queryUsada = q.query; vidasApi = null; prazoApi = null; lineupsApi = null; regrasApi = null; // recuo: query original, sem campos extra
         r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
       }
       var task = r.data.currentUser.task;
@@ -897,6 +1083,8 @@
           }).length };
       }
       if (Array.isArray(task.taskLineups)) lineupsApi = task.taskLineups;
+      var regrasLidas = normalizarRegrasApi(task);
+      if (regrasLidas) regrasApi = regrasLidas;
       var b = task.myFilteredBench;
       b.nodes.forEach(function (n) {
         var p = n.anyPlayer || {};
@@ -1376,11 +1564,19 @@
       ': é o prazo de decisão desta equipa. Jogos dispersos por ' + dispersaoH + ' h; só ' +
       confirmaveis + ' de 5 cartas terão onze conhecido à submissão.';
   }
+  // Pre-visualizacao oficial so quando o plantel e mostrado: abaixo do limiar nao se revela
+  // nem se envia a equipa recomendada para validacao. Falha/demora nao bloqueia a recomendacao.
+  var previewApi = null;
+  if (mostrarPlantel(alvo, resultados[idx].p)) {
+    estado('A confirmar a equipa recomendada no Sorare...');
+    previewApi = await pedirPreviewOficial(client, q.variables.taskId, resultados[idx], 8000);
+  }
   blocos.push(['resumo', {
     alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
     pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho,
     res: resultados[idx], horizonteIdx: idx, conselhoTarde: conselhoTarde, confirmacoes: confirmacoesAuto,
     vidasApi: vidasApi, prazoApi: prazoApi, janelasApi: janelasApi,
+    regrasApi: regrasApi, previewApi: previewApi,
     resumoLineups: fusaoApi ? fusaoApi.resumo : null
   }]);
   if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos; parte dos dados veio da memória. Espera uns 10 minutos e volta a correr.']);
@@ -1418,7 +1614,11 @@
       else blocos.push(['p', 'Abaixo do limiar — plantel escondido.']);
     });
   }
-  blocos.push(['notas', 'Simulação de 20 mil cenários por jogador, com as previsões e a titularidade do Sorare, o histórico dos últimos 10 jogos e os golos esperados das odds. «Na equipa» é o contributo médio de cada carta, já com risco de não ser titular, bónus e extra de capitão; somando as 5 obtém-se a média esperada. O capitão é o que dá maior probabilidade de passar. Detalhes no LEIA-ME do repositório.']);
+  var notasTexto = 'Simulação de 20 mil cenários por jogador, com as previsões e a titularidade do Sorare, o histórico dos últimos 10 jogos e os golos esperados das odds. «Na equipa» é o contributo médio de cada carta, já com risco de não ser titular, bónus e extra de capitão; somando as 5 obtém-se a média esperada. O capitão é o que dá maior probabilidade de passar. Detalhes no LEIA-ME do repositório.';
+  if (regrasApi && regrasApi.titulos.length) {
+    notasTexto += ' Regras oficiais: ' + regrasApi.titulos.join('; ') + '.';
+  }
+  blocos.push(['notas', notasTexto]);
   perguntasSubmissao.slice().reverse().forEach(function (sub) { blocos.unshift(['perguntaSubmissao', sub]); });
   window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 
@@ -1475,6 +1675,11 @@
         pAlvos: dist.pAlvos, dp: dist.dp, quantis: dist.quantis, v: VERSAO,
         cartas: cartasRegisto(e) };
       if (ordem) registoEq.ordem = ordem;
+      if (tipo === 'melhor' && previewApi && !previewApi.indisponivel) {
+        registoEq.preview = { valida: !!previewApi.valida,
+          rewardMultiplier: previewApi.rewardMultiplier,
+          bonusKeys: previewApi.bonusKeys || [] };
+      }
       reg.eq.push(registoEq);
     };
     guardaEq(melhorReg, 'melhor');
