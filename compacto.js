@@ -85,7 +85,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel h3.sao-cap,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:48px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.17';
+var VERSAO = '5.18';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -110,8 +110,9 @@ var lim = limiarDe(alvoLim);
 if (lim === null) return null;
 var nivel = NIVEIS[alvoLim];
 if (pLim >= lim) return { acima: true, texto: 'Acima do limiar: ' + pctLimiar(pLim) + ' chega aos ' + pctLimiar(lim) + ' pedidos para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Podes submeter esta equipa.' };
-return { acima: false, texto: 'Não submeter ainda: a melhor equipa tem ' + pctLimiar(pLim) + ', abaixo do limiar de ' + pctLimiar(lim) + ' para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Espera por onzes confirmados ou por uma jornada melhor; a equipa mostrada é só diagnóstico.' };
+return { acima: false, texto: 'Não submeter ainda: a melhor equipa tem ' + pctLimiar(pLim) + ', abaixo do limiar de ' + pctLimiar(lim) + ' para o nível ' + nivel + ' (alvo de ' + alvoLim + '). Espera por onzes confirmados ou por uma jornada melhor. O plantel fica escondido até chegar ao limiar.' };
 }
+function mostrarPlantel(alvoLim, pLim) { var lim = limiarDe(alvoLim); return lim === null || pLim >= lim; }
 function parDoClube(eq) {
 for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) {
 var x = eq[a], y = eq[b];
@@ -258,7 +259,7 @@ var pLimiar = no('p', 'sao-limiar ' + (avisoLimiar.acima ? 'acima' : 'abaixo'), 
 pLimiar.setAttribute('role', 'alert');
 r.appendChild(pLimiar);
 }
-r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
+if (mostrarPlantel(v.alvo, v.p)) r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 c.appendChild(r);
 } else if (tipo === 'equipa') {
 c.appendChild(no('h3', 'sao-cap', textoCapitao(v.eq, v.cap)));
@@ -749,10 +750,11 @@ if (jaMostradas[ch]) {
 blocos.push(['p', 'A melhor equipa é a mesma da opção ' + jaMostradas[ch] + '. Esperar por mais jogos não traz uma equipa melhor.']);
 continue;
 }
-jaMostradas[ch] = hh + 1;
 blocos.push(['linha', 'Probabilidade de passar: ' + pct(rr.p) + '. Pontuação média esperada: ' + Math.round(rr.media) + '.']);
 var avisoOpcao = textoLimiar(alvo, rr.p);
 if (avisoOpcao) blocos.push(['p', (avisoOpcao.acima ? 'Limiar cumprido nesta opção: ' : 'Aviso de limiar nesta opção: ') + avisoOpcao.texto]);
+if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Plantel escondido nesta opção: só aparece quando chegar ao limiar, para ser construído.']); continue; }
+jaMostradas[ch] = hh + 1;
 blocos.push(['equipa', rr]);
 if (rr.adv) {
 blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o outro. Quando um ganha pontos, o outro tende a perder, e isso reduz um pouco a variação da equipa. A simulação já conta com isso, e esta continua a ser a equipa com mais probabilidade de passar.' +
@@ -760,14 +762,17 @@ blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' jogam um contra o o
 }
 }
 blocos.push(['h2', 'Opcional: várias vidas ao mesmo tempo']);
-var avisoPlano = textoLimiar(alvo, resultados[idx].p);
-if (avisoPlano && !avisoPlano.acima) blocos.push(['p', 'Aviso: como a melhor equipa está abaixo do limiar deste nível, este plano é só diagnóstico. Não submeter ainda.']);
+if (!mostrarPlantel(alvo, resultados[idx].p)) {
+blocos.push(['p', 'Plantel escondido: como a melhor equipa está abaixo do limiar deste nível, não há plano para construir ainda. Não submeter ainda; espera por onzes confirmados ou por uma jornada melhor e volta a correr o otimizador.']);
+} else {
 blocos.push(['p', 'Cada carta fica presa até a vida onde está terminar. Se jogares uma vida de cada vez, as melhores cartas ficam livres outra vez quando a vida acaba, e podes voltar a correr o otimizador para a vida seguinte. Se preferires jogar várias vidas ao mesmo tempo, estas equipas não repetem cartas: cada uma é escolhida para passar nos cenários em que as anteriores falham, usando jogos dos próximos 3 dias e meio. A vida 1 é a equipa da opção ' + (idx + 1) + '.']);
 plano.forEach(function (e, n) {
 if (n === 0) return;
 blocos.push(['h3', 'Vida ' + (n + 1) + ': passa sozinha em ' + pct(e.p) + ' dos casos e acrescenta ' + pct(e.ganho) + ' ao plano']);
-blocos.push(['equipa', e]);
+if (mostrarPlantel(alvo, e.p)) blocos.push(['equipa', e]);
+else blocos.push(['p', 'Plantel escondido nesta vida: está abaixo do limiar deste nível, por isso não é para construir.']);
 });
+}
 blocos.push(['notas', 'A pontuação de cada jogador é simulada em duas partes, como o Sorare a calcula. A parte decisiva sai dos golos e assistências, ligados aos golos simulados da equipa e ao peso do jogador no ataque nos últimos 10 jogos. A parte geral sai do histórico do jogador. A média de um titular é a previsão do Sorare com uma pequena correção afinada com 10614 titularidades passadas: menos 2 pontos nos guarda-redes, mais 1 nos defesas, mais 2 nos médios e avançados, e um desconto nas previsões altas: 2 pontos por cada 10 acima de 50, e 6 nos guarda-redes, porque os guarda-redes das equipas favoritas fazem poucas defesas e pontuam abaixo do previsto. Os golos esperados de cada equipa vêm das odds de baliza a zeros das casas de apostas, mostradas pelo Sorare. Em cada carta, Se titular é a média esperada se jogar de início, sem bónus; Na equipa é o que a carta dá, em média, à pontuação da equipa, já com o risco de não ser titular, o bónus e, no capitão, mais 50 %. Somando Na equipa das 5 cartas obtém-se a pontuação média esperada. O capitão sugerido é o que dá maior probabilidade de passar o alvo, testando as 5 cartas. A equipa és tu que a montas e submetes no Sorare.']);
 window.__saoResultado = { resultados: resultados, plano: plano, pelo1: pelo1 };
 var nRegisto = 0;

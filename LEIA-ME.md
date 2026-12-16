@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.17)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.18)
+
+- Versão 5.18 (16/12/2026): abaixo do limiar de submissão, o plantel fica escondido no painel — sem cartas, sem capitão sugerido, sem nota de adversários e sem plano de vidas; só a probabilidade, o aviso «Não submeter ainda» e a indicação de esperar. O plantel só aparece quando chega ao limiar, para ser construído. No plano de várias vidas, cada vida abaixo do limiar também fica escondida. O registo de previsões continua a guardar as equipas internamente para calibração. Sem alteração ao modelo nem à procura.
 
 - Versão 5.17 (16/12/2026): aviso de limiar de submissão no painel, decidido pelo utilizador. Abaixo de 30 % no nível 3 (alvo 360), 15 % no nível 4 (400), 8 % no nível 5 (440) ou 3 % no nível 6 (480), o resumo diz «Não submeter ainda», cada opção assinala o limiar e o plano de vidas é marcado como só diagnóstico. Acima do limiar, o resumo confirma que a equipa pode ser submetida. A escolha da opção recomendada já não desce para um horizonte mais curto abaixo do limiar quando um horizonte mais longo o alcança. Sem alteração ao modelo nem à procura de equipas.
 
