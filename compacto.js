@@ -97,7 +97,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.24';
+var VERSAO = '5.25';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -457,6 +457,11 @@ r.appendChild(pLimiar);
 if (mostrarPlantel(v.alvo, v.p)) r.appendChild(no('p', 'sao-conselho', textoCapitao(v.eq, v.cap)));
 if (v.conselhoTarde) r.appendChild(no('p', 'sao-conselho', v.conselhoTarde));
 (v.confirmacoes || []).forEach(function (textoConf) { r.appendChild(no('p', 'sao-conselho', textoConf)); });
+if (v.vidasApi) {
+r.appendChild(no('p', 'sao-conselho', 'Vidas lidas do Sorare: ' + v.vidasApi.restantes + ' restantes' +
+(typeof v.vidasApi.pendentes === 'number' && v.vidasApi.pendentes ? ', ' + v.vidasApi.pendentes + ' em jogo' : '') +
+(typeof v.vidasApi.maximo === 'number' ? ' (máximo ' + v.vidasApi.maximo + ')' : '') + '.'));
+}
 var statusResumo = no('p', 'sao-status', '');
 statusResumo.setAttribute('role', 'status');
 if (limiarInfoDe(v.alvo)) {
@@ -637,21 +642,55 @@ return v.taskId && v.filters && v.filters.positions;
 });
 if (!q) { render([['h2', 'Otimizador Arcade'], ['p', 'Não estás no compositor de equipa. No tabuleiro do Arcade, abre o nível que queres jogar e carrega em Adicionar equipa. Depois volta a abrir o marcador.']]); return; }
 var taskHash = q.variables.taskId ? fnv1a(String(q.variables.taskId)) : null;
+function queryComVidas(astOriginal) {
+function campo(nome) { return { kind: 'Field', name: { kind: 'Name', value: nome } }; }
+function frag(tipo, campos) {
+return { kind: 'InlineFragment', typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: tipo } },
+selectionSet: { kind: 'SelectionSet', selections: campos.map(campo) } };
+}
+var ast = JSON.parse(JSON.stringify(astOriginal)), feito = false;
+(function procura(no) {
+if (!no || typeof no !== 'object' || feito) return;
+if (no.kind === 'Field' && no.name && no.name.value === 'task' && no.selectionSet) {
+var campos = ['remainingLineupsCount', 'maxLineupsCount', 'pendingLineupsCount', 'lockedLineupsCount'];
+no.selectionSet.selections.push(campo('__typename'));
+no.selectionSet.selections.push(frag('ThresholdPickerTask', campos));
+no.selectionSet.selections.push(frag('CareerStep', campos));
+feito = true; return;
+}
+Object.keys(no).forEach(function (k) {
+var v = no[k];
+if (Array.isArray(v)) v.forEach(procura); else procura(v);
+});
+})(ast);
+return feito ? ast : null;
+}
+var queryUsada = queryComVidas(q.query) || q.query;
+var vidasApi = null;
 estado('A ler as tuas cartas elegíveis para este nível...');
 var cartas = [], alvo = null;
 var posicoes = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
 for (var pi = 0; pi < posicoes.length; pi++) {
 var after = null;
 for (var pag = 0; pag < 40; pag++) {
-var r = await client.query({
-query: q.query, fetchPolicy: 'network-only',
-variables: Object.assign({}, q.variables, {
+var variaveis = Object.assign({}, q.variables, {
 pageSize: 50, after: after,
 filters: Object.assign({}, q.variables.filters, { positions: [posicoes[pi]], includeUsed: false, starterOddsBasisPointsRange: { min: 0, max: 10000 } })
-})
 });
+var r;
+try {
+r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
+} catch (e) {
+if (queryUsada === q.query) throw e;
+queryUsada = q.query; vidasApi = null;
+r = await client.query({ query: queryUsada, fetchPolicy: 'network-only', variables: variaveis });
+}
 var task = r.data.currentUser.task;
 alvo = task.target;
+if (typeof task.remainingLineupsCount === 'number') {
+vidasApi = { restantes: task.remainingLineupsCount, maximo: task.maxLineupsCount,
+pendentes: task.pendingLineupsCount, presas: task.lockedLineupsCount, tipo: task.__typename };
+}
 var b = task.myFilteredBench;
 b.nodes.forEach(function (n) {
 var p = n.anyPlayer || {};
@@ -689,6 +728,7 @@ return 'Submissão das ' + horaCurta(sub.tMarca) + ' confirmada: as cartas já n
 });
 var perguntasSubmissao = avaliacaoConf.perguntas;
 politicaAtual = carregarPolitica(alvo, taskHash, submissoesLista);
+if (vidasApi && vidasApi.restantes >= 1) politicaAtual.vidas = Math.min(4, vidasApi.restantes);
 contextoCorrida = { alvo: alvo, taskHash: taskHash, tCorrida: agora };
 var maxH = HORIZONTES[HORIZONTES.length - 1].horas;
 cartas = cartas.filter(function (c) {
@@ -1061,7 +1101,8 @@ conselhoTarde = 'Vale esperar pelos onzes confirmados antes de submeter (prémio
 blocos.push(['resumo', {
 alvo: alvo, p: resultados[idx].p, media: Math.round(resultados[idx].media), quando: HORIZONTES[idx].nome.toLowerCase(), eq: resultados[idx].eq, cap: resultados[idx].cap,
 pelo1: pelo1, pSeq: pSeq, nPlano: plano.length, conselho: conselho,
-res: resultados[idx], horizonteIdx: idx, conselhoTarde: conselhoTarde, confirmacoes: confirmacoesAuto
+res: resultados[idx], horizonteIdx: idx, conselhoTarde: conselhoTarde, confirmacoes: confirmacoesAuto,
+vidasApi: vidasApi
 }]);
 if (bloqueado) blocos.push(['p', 'Aviso: a API do Sorare limitou os pedidos; parte dos dados veio da memória. Espera uns 10 minutos e volta a correr.']);
 if (semHist > slugs.length / 2) blocos.push(['p', 'Aviso: sem histórico de ' + semHist + ' jogadores; resultado menos fiável.']);
