@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.22
+/* Otimizador Arcade Sorare - v5.23
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -113,7 +113,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.22';
+  var VERSAO = '5.23';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -579,7 +579,24 @@
     if (pSorare === null) pTit = pHist !== null ? pHist : encolhe(h.length ? titJ.length / h.length : 0.6, h.length, 0.6, 3);
     else if (pHist === null || pSorare >= 0.99) pTit = pSorare; // 99 % ou mais: normalmente o onze ja saiu
     else pTit = PESO_SORARE * pSorare + (1 - PESO_SORARE) * pHist;
-    var pEntra = encolhe(naoTit ? supJ.length / naoTit : 0.35, naoTit, 0.35, 4); // se nao for titular, probabilidade de entrar
+    // probabilidade de entrar se nao for titular: logistica afinada no replay (16/12/2026, teste/suplente.js;
+    // Brier na validacao 0,1322 -> 0,1178 e no registo real 0,1856 -> 0,1538). O prior fixo antigo (0,35)
+    // inflacionava quem quase nunca entra (guarda-redes, projecao baixa) e subestimava titulares provaveis no banco.
+    var banco = h.filter(function (x) { return !x.tit && x.cv !== false; }).length;
+    var taxaBanco = encolhe(banco ? supJ.length / banco : 0.45, banco, 0.45, 4);
+    var taxaNaoTit = encolhe(naoTit ? supJ.length / naoTit : 0.25, naoTit, 0.25, 4);
+    var fracBanco = naoTit ? banco / naoTit : 0.55;
+    var ult3 = h.slice(0, 3), nUlt3 = Math.min(3, h.length) || 1;
+    var convUlt3 = ult3.filter(function (x) { return x.cv !== false; }).length / nUlt3;
+    var convUltimo = h.length && h[0].cv !== false ? 1 : 0;
+    var titUlt3 = ult3.filter(function (x) { return x.tit; }).length / nUlt3;
+    var projC = ((c.g.proj > 0 ? c.g.proj : 45) - 45) / 10;
+    var zEntra = -2.620 + 0.643 * taxaBanco + 1.043 * taxaNaoTit + 0.059 * fracBanco
+      + 0.458 * convUlt3 + 1.151 * convUltimo + 0.369 * titUlt3
+      + 0.154 * projC - 0.151 * projC * projC + 0.494 * pTit
+      + (c.pos === 'Goalkeeper' ? -1.464 : c.pos === 'Defender' ? -0.578 : c.pos === 'Forward' ? 0.229 : 0);
+    var pEntra = 1 / (1 + Math.exp(-zEntra));
+    if (c.pos === 'Goalkeeper') pEntra = Math.min(0.02, pEntra); // guarda-redes suplente quase nunca entra
 
     // peso do jogador no ataque: golos e assistencias por 90 minutos (metade real, metade pelos remates e oportunidades)
     var M = jogou.reduce(function (s, x) { return s + x.min; }, 0);
@@ -604,7 +621,7 @@
     var muAA = aaT.length >= 3 ? media(aaT) : encolhe(aaT.length ? media(aaT) : (c.l10 || 40) - 38, aaT.length, (c.l10 || 40) - 38, 2);
     var sdAA = AFINADO.escDisp * Math.sqrt((aaT.length * Math.pow(desvio(aaT) || 14, 2) + 5 * 196) / (aaT.length + 5));
     var muAAs = encolhe(aaS.length ? media(aaS) : 2, aaS.length, 2, 3);
-    var sdAAs = Math.sqrt((aaS.length * Math.pow(desvio(aaS) || 8, 2) + 3 * 64) / (aaS.length + 3));
+    var sdAAs = 0.85 * Math.sqrt((aaS.length * Math.pow(desvio(aaS) || 8, 2) + 3 * 64) / (aaS.length + 3)); // 0,85: dispersao do suplente estreitada no teste de 16/12/2026 (CRPS 5,393 -> 5,359 na validacao)
 
     var J = golosJogo(c.g.id);
     var ehCasa = J.casa ? J.casa === c.g.eq : c.g.casa;
