@@ -66,13 +66,16 @@ var CSS = [
 '#sao-painel .sao-foto{position:relative;margin-bottom:8px}',
 '#sao-painel li.sao-carta img{display:block;width:100%;height:132px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)}',
 '#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:5px 7px;border-radius:999px}',
-'#sao-painel .sao-etq.bonus{right:4px;background:#f3d58f;color:#1b1440}',
 '#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#f3d58f;border:1px solid #f3d58f}',
-'#sao-painel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
 '#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:15px;line-height:1.25}',
 '#sao-painel li.sao-carta .papel{display:block;color:#f3d58f;font-weight:600;margin:2px 0 4px}',
 '#sao-painel li.sao-carta span{display:block}',
 '#sao-painel .sao-jogo{color:#bdb3e6;margin-bottom:8px}',
+'#sao-painel .sao-previsto{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;padding:8px 0 2px;border-top:1px solid #322a68}',
+'#sao-painel .sao-num{font:800 36px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
+'#sao-painel .sao-extra{font:700 13px/1 -apple-system,sans-serif;color:#1b1440;background:#f3d58f;border-radius:999px;padding:5px 8px;white-space:nowrap}',
+'#sao-painel .sao-extra.sem{background:transparent;color:#bdb3e6;border:1px solid #3a3175;font-weight:600}',
+'#sao-painel .sao-rotulo{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b8aee3;margin:-4px 0 8px}',
 '#sao-painel .sao-aviso{color:#ffe2ae;background:rgba(255,196,92,.10);border-radius:8px;padding:6px 8px;font-size:12px;margin:0 0 8px}',
 '#sao-painel dl{margin:auto 0 0;display:grid;gap:0}',
 '#sao-painel dl div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px;border-top:1px solid #322a68;padding:4px 0}',
@@ -80,13 +83,12 @@ var CSS = [
 '#sao-painel dl div.longo dd{text-align:left;font-weight:500;font-size:12px}',
 '#sao-painel dt{color:#b8aee3}',
 '#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}',
-'#sao-painel dl div.destaque dd{color:#f3d58f;font-size:17px;font-weight:800}',
 '#sao-painel details{margin-top:26px;border-top:1px solid #2c2560;padding-top:8px}',
 '#sao-painel summary{cursor:pointer;font-weight:600;color:#e2dbff;min-height:44px;display:flex;align-items:center}',
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.19';
+var VERSAO = '5.20';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -184,17 +186,21 @@ img.alt = '';
 img.loading = 'lazy';
 foto.appendChild(img);
 }
-if (b) foto.appendChild(no('span', 'sao-etq bonus', '+' + b + ' %'));
 if (capitao) foto.appendChild(no('span', 'sao-etq cap', 'Capitão'));
 li.appendChild(foto);
 li.appendChild(no('strong', '', c.nome));
-var pp = no('span', 'papel', papel + (capitao ? ', capitão' : ''));
-if (b) pp.appendChild(no('span', 'sr', ', bónus de ' + b + ' %'));
-li.appendChild(pp);
+li.appendChild(no('span', 'papel', papel + (capitao ? ', capitão' : '')));
 li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
+var previsto = Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)));
+var blocoNum = no('div', 'sao-previsto');
+blocoNum.appendChild(no('span', 'sao-num', String(previsto)));
+var extra = b ? '+' + b + ' % bónus' : 'sem bónus';
+if (capitao) extra += ' · capitão +50 %';
+blocoNum.appendChild(no('span', 'sao-extra' + (b || capitao ? '' : ' sem'), extra));
+li.appendChild(blocoNum);
+li.appendChild(no('span', 'sao-rotulo', 'pontos previstos na equipa'));
 var dl = no('dl');
 function linha(rotulo, valor, classe) { var d = no('div', classe); d.appendChild(no('dt', '', rotulo)); d.appendChild(no('dd', '', valor)); dl.appendChild(d); }
-linha(capitao ? 'Na equipa (capitão)' : 'Na equipa', String(Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)))), 'destaque');
 linha('Titular', pct(c.m.pTit));
 linha('Se titular', String(Math.round(c.m.mu)));
 if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }

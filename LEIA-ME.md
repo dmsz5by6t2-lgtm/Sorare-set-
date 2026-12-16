@@ -1,4 +1,6 @@
-# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.19)
+# Otimizador Arcade Sorare: estado em 16/12/2026 (versão 5.20)
+
+- Versão 5.20 (16/12/2026): em cada carta, a pontuação prevista na equipa passa a número grande (36 px, dourado) por baixo do jogo, com a percentagem extra ao lado em etiqueta («+10 % bónus», «sem bónus» ou, no capitão, também «capitão +50 %») e o rótulo «pontos previstos na equipa» por baixo. A linha «Na equipa» da lista e a etiqueta de bónus sobre a imagem saem, para não duplicar. O número é o mesmo contributo médio de antes (risco de não ser titular, bónus e extra de capitão incluídos).
 
 - Versão 5.19 (16/12/2026): limpeza visual e de texto do painel, a pedido do utilizador. Resumo com probabilidade a uma casa decimal e uma linha de meta (média e horizonte); avisos de limiar, capitão, adversários, plano de vidas e registo encurtados; caixa de capitão repetida em cada equipa removida (fica no resumo e na carta); cada carta passa de 7 para 4 linhas (Na equipa, Titular, Se titular, Baliza a zeros/Golo ou assist.), sem linha de bónus repetida, histórico nem golos esperados; nota de cálculo de um parágrafo enorme para três frases. Visual: fundo liso sem gradientes, títulos de secção pequenos em maiúsculas douradas, imagens das cartas com altura limitada (132 px) em vez do formato inteiro da carta, grelha mais compacta. Sem alteração ao modelo, à procura nem aos limiares.
 
