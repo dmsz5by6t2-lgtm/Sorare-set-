@@ -32,14 +32,22 @@ const carregador = 'javascript:' + encodeURIComponent(compactar(fs.readFileSync(
 fs.writeFileSync('bookmarklet-auto.txt', carregador);
 const escAuto = carregador.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+// marcador que copia as previsoes do SoProb (soprob.js)
+const soprob = 'javascript:' + encodeURIComponent(compactar(fs.readFileSync('soprob.js', 'utf8')));
+fs.writeFileSync('bookmarklet-soprob.txt', soprob);
+const escSoprob = soprob.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
 const esc = marcador.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 let pagina = fs.readFileSync('modelo-pagina.html', 'utf8');
 const n = pagina.split('__BOOKMARKLET__').length - 1;
 pagina = pagina.split('__BOOKMARKLET__').join(esc);
 const nAuto = pagina.split('__CARREGADOR__').length - 1;
 pagina = pagina.split('__CARREGADOR__').join(escAuto);
+const nSoprob = pagina.split('__SOPROB__').length - 1;
+pagina = pagina.split('__SOPROB__').join(escSoprob);
 fs.writeFileSync('index.html', pagina);
 
+console.log('Marcador SoProb: ' + nSoprob + ' na pagina, ' + soprob.length + ' caracteres.');
 const ok = decodeURIComponent(marcador.slice('javascript:'.length)) === compacto;
 console.log('Marcador que se atualiza sozinho: ' + nAuto + ' na pagina, ' + carregador.length + ' caracteres.');
 console.log('Marcadores na pagina: ' + n + '. Descodificacao igual: ' + ok + '. Tamanho: ' + compacto.length + ' caracteres.');

@@ -35,7 +35,7 @@ li{color:var(--muted)}
 <main>
 <h1>Otimizador <span>Arcade</span> do Sorare</h1>
 <p>Escolhe a equipa com maior probabilidade de passar o alvo do nível em que estás no Arcade. Usa as tuas cartas e o bónus de cada uma, as previsões do Sorare e a probabilidade de cada jogador ser titular. Usa também o histórico detalhado dos últimos 10 jogos de cada jogador (golos, assistências, remates à baliza, grandes oportunidades, minutos, titular ou não) e os golos esperados de cada equipa, calculados a partir das odds das casas de apostas. Testa as combinações possíveis e cada escolha de capitão, e simula 20 mil cenários. Guarda também um registo das previsões, que podes copiar para comparar com os resultados reais. Versão 5.10: a probabilidade de titular junta a do Sorare com o histórico real do jogador, que distingue ficar no banco de não ser convocado e dá mais peso aos últimos jogos. Cada carta mostra em quantos dos últimos 10 jogos foi convocado, jogou e foi titular. Versão 5.4: mostra em cada carta o bónus e o que ela dá à equipa, e sugere o capitão com a probabilidade de passar e a segunda melhor opção.</p>
-<p>Versão 5.31: desde a 5.17, o painel só mostra o plantel quando a probabilidade chega ao limiar de submissão de cada nível, que se ajusta às vidas e aos dias que faltam. Lê da página do Sorare as vidas, o prazo, as regras do nível e as equipas já submetidas, só para leitura e sem guardar credenciais. Aconselha quando esperar pelos onzes, tem botões para marcar a equipa submetida e um aspeto novo, com fundo preto e dourado.</p>
+<p>Versão 5.32: pode comparar, em modo de teste, a equipa recomendada com a que sairia das previsões do SoProb. A recomendação não muda. Desde a 5.17, o painel só mostra o plantel quando a probabilidade chega ao limiar de submissão de cada nível, que se ajusta às vidas e aos dias que faltam. Lê da página do Sorare as vidas, o prazo, as regras do nível e as equipas já submetidas, só para leitura e sem guardar credenciais. Aconselha quando esperar pelos onzes, tem botões para marcar a equipa submetida e um aspeto novo, com fundo preto e dourado.</p>
 
 <section class="card" aria-labelledby="t-instalar">
 <h2 id="t-instalar" style="margin-top:0">1. Copiar o otimizador</h2>
@@ -81,6 +81,23 @@ li{color:var(--muted)}
 </ol>
 </section>
 
+<section class="card" aria-labelledby="t-soprob">
+<h2 id="t-soprob" style="margin-top:0">Opcional, em teste: comparar com o SoProb</h2>
+<p>Precisas de uma conta SoProb com acesso ao Set. Este segundo marcador lê as previsões na página Set Players e copia-as. Ficam só no teu Chrome.</p>
+<button id="copiar-soprob" type="button">Copiar código do marcador SoProb</button>
+<p id="estado-soprob" role="status" aria-live="polite"></p>
+<label for="codigo-soprob">Código do marcador SoProb, caso a cópia automática falhe.</label>
+<textarea id="codigo-soprob" readonly>__SOPROB__</textarea>
+<ol>
+<li>Cria o marcador como no passo 2, com o nome SoProb para otimizador.</li>
+<li>No SoProb, abre o menu Set e depois Set Players. Espera que as tabelas apareçam e abre o marcador.</li>
+<li>Quando acabar de ler, carrega em Copiar dados do SoProb.</li>
+<li>No Sorare, corre o Otimizador Arcade. Na secção SoProb em teste, carrega em Colar dados do SoProb. Se o Chrome pedir autorização para ler a área de transferência, aceita.</li>
+<li>Corre o Otimizador Arcade outra vez. A secção mostra a comparação, e o registo de previsões guarda as duas equipas.</li>
+</ol>
+<p>Os dados valem 24 horas. Se não os renovares, o otimizador funciona como sempre.</p>
+</section>
+
 <section aria-labelledby="t-limites">
 <h2 id="t-limites">O que deves saber</h2>
 <p>As probabilidades são estimativas para uma única tentativa. Em cada nível tens 4 vidas, por isso a probabilidade de passar ao longo das 4 tentativas é maior.</p>
@@ -111,6 +128,7 @@ function copiar(b, t, e) {
 }
 copiar(b, t, e);
 copiar(document.getElementById('copiar-auto'), document.getElementById('codigo-auto'), document.getElementById('estado-auto'));
+copiar(document.getElementById('copiar-soprob'), document.getElementById('codigo-soprob'), document.getElementById('estado-soprob'));
 }
 </script>
 </body>

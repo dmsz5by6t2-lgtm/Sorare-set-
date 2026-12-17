@@ -135,7 +135,7 @@ async function principal() {
     if (!g) continue;
     const r = g.jog.find((p) => p.s === x.slug);
     // jogador fora da convocatoria: nao foi titular, 0 pontos
-    linhas.push(Object.assign({}, x, { real: r ? r.pts : 0, tit: r ? r.tit : false, jogou: r ? r.min > 0 : false, sem: semana(x.dj) }));
+    linhas.push(Object.assign({}, x, { real: r ? r.pts : 0, tit: r ? r.tit : false, jogou: r ? r.min > 0 : false, min: r ? r.min : 0, sem: semana(x.dj) }));
   }
   const out = [];
   const log = (t) => { console.log(t); out.push(t); };
@@ -238,7 +238,7 @@ async function principal() {
     }
     if (completo) eqRes.push(Object.assign({}, e, { real: tot, passou: tot >= e.alvo, inicio: inicio === Infinity ? null : inicio, assinatura: assinaturaEq(e) }));
   }
-  const propostas = eqRes.filter((e) => e.tipo !== 'candidata');
+  const propostas = eqRes.filter((e) => e.tipo !== 'candidata' && e.tipo !== 'soprob');
   // candidatas deduplicadas por equipa e capitao: fica a previsao mais recente antes do primeiro jogo
   const candPorAssinatura = {};
   eqRes.filter((e) => e.tipo === 'candidata').forEach((e) => {
@@ -280,6 +280,43 @@ async function principal() {
     log('Candidatas do top 20 com resultado, deduplicadas por equipa e capitão: ' + candidatas.length + '.');
     log('Aviso: candidatas da mesma corrida sobrepõem-se muito (jogadores e jogos repetidos) e não são observações independentes; usa estes números para comparar calibração, não como se fossem ' + candidatas.length + ' equipas independentes.');
     linhaAlvos('Candidatas', porAlvos(candidatas));
+  }
+  // SoProb em teste (5.32): previsao do Sorare corrigida (mu) contra PS, nos mesmos titulares com 45 minutos ou mais,
+  // e a equipa do SoProb contra a recomendada da mesma corrida
+  const comSp = linhas.filter((x) => x.sp && typeof x.sp.ps === 'number');
+  if (comSp.length) {
+    const t = comSp.filter((x) => x.tit && x.min >= 45);
+    log('');
+    log('SoProb em teste: ' + comSp.length + ' previsões com resultado, ' + t.length + ' de titulares com 45 minutos ou mais.');
+    const erro = (f) => ({ vies: media(t, (x) => f(x) - x.real), erroMedio: media(t, (x) => Math.abs(f(x) - x.real)) });
+    const sp = { n: t.length, otimizador: erro((x) => x.mu), soprob: erro((x) => x.sp.ps) };
+    if (t.length) {
+      log('  Otimizador: viés ' + d(sp.otimizador.vies) + ', erro médio ' + d(sp.otimizador.erroMedio, 2) + '. SoProb: viés ' + d(sp.soprob.vies) + ', erro médio ' + d(sp.soprob.erroMedio, 2) + '.');
+      const q = t.filter((x) => typeof x.sp.q === 'number');
+      if (q.length) { sp.q80 = media(q, (x) => x.real <= x.sp.q ? 1 : 0); log('  Ficaram abaixo do Q80 do SoProb ' + pc(sp.q80) + ' (ideal 80 %).'); }
+    }
+    const st = comSp.filter((x) => typeof x.sp.st === 'number');
+    if (st.length) {
+      sp.titular = { n: st.length, otimizador: brierDe(st.map((x) => [x.pTit, x.tit ? 1 : 0])), soprob: brierDe(st.map((x) => [x.sp.st / 100, x.tit ? 1 : 0])) };
+      log('  Titularidade, Brier: otimizador ' + d(sp.titular.otimizador, 3) + ', SoProb ' + d(sp.titular.soprob, 3) + ' (n ' + st.length + ').');
+    }
+    // corridas repetidas da mesma comparacao contam uma vez: fica a ultima antes do primeiro jogo
+    const pares = {};
+    eqRes.filter((e) => e.tipo === 'soprob').forEach((s) => {
+      const n = eqRes.find((e) => e.tipo === 'melhor' && e.t === s.t);
+      if (!n || (n.inicio !== null && s.t >= n.inicio)) return;
+      const k = n.assinatura + '##' + s.assinatura;
+      if (!pares[k] || pares[k].s.t < s.t) pares[k] = { s, n };
+    });
+    const l = Object.values(pares), dif = l.filter((p) => p.s.assinatura !== p.n.assinatura);
+    sp.equipas = { n: l.length, diferentes: dif.length };
+    if (l.length) log('  Comparações de equipas: ' + l.length + ', com equipa ou capitão diferente em ' + dif.length + '.');
+    if (dif.length) {
+      Object.assign(sp.equipas, { pontosNormal: media(dif, (p) => p.n.real), pontosSoprob: media(dif, (p) => p.s.real), passouNormal: media(dif, (p) => p.n.passou ? 1 : 0), passouSoprob: media(dif, (p) => p.s.passou ? 1 : 0) });
+      log('  Nas diferentes: otimizador ' + d(sp.equipas.pontosNormal) + ' pontos e passou ' + pc(sp.equipas.passouNormal) + '; SoProb ' + d(sp.equipas.pontosSoprob) + ' pontos e passou ' + pc(sp.equipas.passouSoprob) + '.');
+    }
+    log('  Com poucas semanas, diferenças pequenas podem ser acaso.');
+    resumo.soprob = sp;
   }
   const simplifica = (l) => l.map((e) => ({
     t: e.t, tipo: e.tipo, ordem: e.ordem || null, alvo: e.alvo, p: e.p, pAlvos: e.pAlvos || null,

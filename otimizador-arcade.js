@@ -172,7 +172,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar,#sao-painel .sao-chip,#sao-painel .sao-selo{border:1px solid CanvasText}#sao-painel .sao-medidor{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 22px;border-radius:18px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr;padding:20px 18px}#sao-painel .sao-grande{font-size:50px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.31';
+  var VERSAO = '5.32';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -629,6 +629,59 @@
     return null;
   }
   // [teste-puro-fim]
+  // ---------- SoProb em modo de teste (versao 5.32) ----------
+  // Previsoes copiadas pelo marcador soprob.js e coladas no painel. Ficam so neste Chrome (chave sao-soprob) e
+  // nunca mudam a recomendacao: servem para calcular uma segunda equipa e comparar as duas no registo.
+  var MEM_SOPROB = 24 * 3600000;
+  function validarSoprob(texto, agoraMs) {
+    var o;
+    try { o = JSON.parse(texto); } catch (e) { return { erro: 'O texto não é o dos dados do SoProb.' }; }
+    if (!o || o.saoSoprob !== 1 || !Array.isArray(o.j) || typeof o.t !== 'number') return { erro: 'O texto não é o dos dados do SoProb.' };
+    if (agoraMs - o.t > MEM_SOPROB || o.t > agoraMs + 600000) return { erro: 'Estes dados têm mais de 24 horas. Volta a copiá-los no SoProb.' };
+    var entre = function (x) { return typeof x === 'number' && x >= 0 && x <= 100 ? x : null; };
+    var lista = o.j.slice(0, 5000).filter(function (x) {
+      return x && typeof x.s === 'string' && /^[a-z0-9-]{1,120}$/.test(x.s) && typeof x.dj === 'number' && isFinite(x.dj) && entre(x.ps) !== null && x.ps > 0;
+    }).map(function (x) {
+      return { s: x.s, dj: x.dj, ps: x.ps, st: entre(x.st), q: entre(x.q), p7: entre(x.p7), p8: entre(x.p8), ds: entre(x.ds) };
+    });
+    if (!lista.length) return { erro: 'Os dados do SoProb vieram vazios.' };
+    return { dados: { saoSoprob: 1, t: o.t, j: lista } };
+  }
+  function lerSoprob() {
+    try { return validarSoprob(localStorage.getItem('sao-soprob') || '', Date.now()).dados || null; } catch (e) { return null; }
+  }
+  function indiceSoprob(dados) {
+    var m = Object.create(null);
+    ((dados && dados.j) || []).forEach(function (x) { (m[x.s] = m[x.s] || []).push(x); });
+    return m;
+  }
+  function previsaoSoprob(indice, slug, tJogo) { // mesmo jogador e mesmo jogo (hora igual, com folga de 2 horas)
+    return (indice[slug] || []).filter(function (x) { return Math.abs(x.dj - tJogo) <= 2 * 3600000; })[0] || null;
+  }
+  // Mesmos cenarios, com os pontos de titular levados para a media (PS) e para o percentil 80 (Q80) do SoProb.
+  // O PS ja vem sem enviesamento: nao leva a correcao por posicao que se aplica a previsao do Sorare.
+  // Titularidade, suplentes e ligacao entre jogadores do mesmo jogo ficam iguais.
+  function cenariosSoprob(base, ehTit, sp) {
+    var tit = [], n = base.length, k, soma = 0;
+    for (k = 0; k < n; k++) if (ehTit[k]) { tit.push(base[k]); soma += base[k]; }
+    if (tit.length < 50) return base;
+    var m = soma / tit.length, f = 1;
+    if (sp.q !== null && sp.q > sp.ps) {
+      var ord = Float32Array.from(tit).sort(), q80 = ord[Math.floor(0.8 * (ord.length - 1))];
+      if (q80 > m) f = Math.min(1.5, Math.max(0.6, (sp.q - sp.ps) / (q80 - m)));
+    }
+    // o corte em 0 e 100 desloca a media: corrige-se em poucas voltas
+    var centro = sp.ps;
+    for (var volta = 0; volta < 4; volta++) {
+      var s2 = 0;
+      for (k = 0; k < tit.length; k++) s2 += Math.min(100, Math.max(0, centro + f * (tit[k] - m)));
+      centro += sp.ps - s2 / tit.length;
+    }
+    var r = new Float32Array(n);
+    for (k = 0; k < n; k++) r[k] = ehTit[k] ? Math.min(100, Math.max(0, centro + f * (base[k] - m))) : base[k];
+    return r;
+  }
+
   var r1 = function (x) { return Math.round(x * 1000) / 1000; };
   function quantisDist(arr) {
     var ord = Float32Array.from(arr).sort();
@@ -901,6 +954,39 @@
     if (info && res.p < info.lim) texto += ', abaixo do limiar de ' + pctLimiar(info.lim);
     return texto + '.';
   }
+  function secaoSoprob(v) {
+    var sec = no('section');
+    sec.appendChild(no('h2', '', 'SoProb em teste'));
+    v.textos.forEach(function (t) { sec.appendChild(no('p', '', t)); });
+    var est = no('p', 'sao-status', '');
+    est.setAttribute('role', 'status');
+    var rotulo = no('label', '', 'Cola aqui os dados com Command V');
+    var cx = document.createElement('textarea');
+    cx.rows = 3; cx.style.cssText = 'display:block;width:100%;margin:6px 0 10px;background:#171712;color:#fff;border:1px solid #4a463c;border-radius:12px;padding:10px';
+    rotulo.appendChild(cx);
+    rotulo.hidden = true;
+    function guardar(texto) {
+      var r = validarSoprob(texto, Date.now());
+      if (r.erro) { est.textContent = r.erro; return false; }
+      try { localStorage.setItem('sao-soprob', JSON.stringify(r.dados)); }
+      catch (e) { est.textContent = 'Não consegui guardar (sem espaço no Chrome?).'; return false; }
+      est.textContent = r.dados.j.length + ' previsões guardadas. Volta a correr o marcador para as comparar.';
+      rotulo.hidden = true; cx.value = '';
+      return true;
+    }
+    function pedirColagem(aviso) { rotulo.hidden = false; est.textContent = aviso; cx.focus(); }
+    cx.oninput = function () { if (cx.value.trim()) guardar(cx.value); };
+    var bt = no('button', '', 'Colar dados do SoProb');
+    bt.type = 'button';
+    bt.onclick = function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { pedirColagem('Cola os dados na caixa de texto com Command V.'); return; }
+      navigator.clipboard.readText().then(function (t) {
+        if (!guardar(t)) pedirColagem(est.textContent + ' Também os podes colar na caixa de texto.');
+      }, function () { pedirColagem('O Chrome não deixou ler a área de transferência. Cola os dados na caixa de texto com Command V.'); });
+    };
+    sec.appendChild(bt); sec.appendChild(rotulo); sec.appendChild(est);
+    return sec;
+  }
   function render(blocos) {
     painel();
     var c = document.getElementById('sao-corpo');
@@ -1117,6 +1203,8 @@
         c.appendChild(divP);
       } else if (tipo === 'linha') {
         c.appendChild(no('p', 'sao-linha', v));
+      } else if (tipo === 'soprob') {
+        c.appendChild(secaoSoprob(v));
       } else if (tipo === 'registo') {
         var sec = no('section');
         sec.appendChild(no('h2', '', 'Registo de previsões'));
@@ -1510,6 +1598,7 @@
 
   // ---------- 3. modelo de cada jogador ----------
   function binom(n, p) { var k = 0; for (var i = 0; i < n; i++) if (Math.random() < p) k++; return k; }
+  var dadosSoprob = lerSoprob(), idxSoprob = indiceSoprob(dadosSoprob);
   estado('A simular ' + SIMS + ' cenários por jogador...');
   escolhidas.forEach(function (c) {
     var P = PRIOR[c.pos];
@@ -1622,10 +1711,10 @@
     var ajuste = alvoMedia - piloto;
 
     var arr = new Float32Array(SIMS);
-    var s = 0, s2 = 0, conta = { n: 0 }, nTit = 0;
+    var s = 0, s2 = 0, conta = { n: 0 }, nTit = 0, ehTit = new Uint8Array(SIMS);
     for (var k = 0; k < SIMS; k++) {
       var u = Math.random(), x;
-      if (u < pTit) { x = titular(k, ajuste, conta); nTit++; }
+      if (u < pTit) { x = titular(k, ajuste, conta); nTit++; ehTit[k] = 1; }
       else if (u < pTit + (1 - pTit) * pEntra) x = suplente(k);
       else x = 0;
       arr[k] = x; s += x; s2 += x * x;
@@ -1633,7 +1722,25 @@
     c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
     c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nConvH: nConvH, nH: detalhe ? h.length : 0, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
       pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
+    c.sp = previsaoSoprob(idxSoprob, c.slug, c.g.data.getTime());
+    if (c.sp) {
+      var bsp = cenariosSoprob(arr, ehTit, c.sp), t1 = 0, t2 = 0;
+      for (var ks = 0; ks < SIMS; ks++) { t1 += bsp[ks]; t2 += bsp[ks] * bsp[ks]; }
+      c.alt = { base: bsp, mb: t1 / SIMS, vb: t2 / SIMS - (t1 / SIMS) * (t1 / SIMS), mu: c.sp.ps };
+    }
   });
+  // corre fn com os cenarios do SoProb no lugar dos normais e repoe-nos sempre no fim
+  function comSoprob(fn) {
+    function troca() {
+      escolhidas.forEach(function (c) {
+        if (!c.alt) return;
+        var a = { base: c.base, mb: c.mb, vb: c.vb, mu: c.m.mu };
+        c.base = c.alt.base; c.mb = c.alt.mb; c.vb = c.alt.vb; c.m.mu = c.alt.mu; c.alt = a;
+      });
+    }
+    troca();
+    try { return fn(); } finally { troca(); }
+  }
 
   // ---------- 4. procura da melhor equipa ----------
   // cobertos: cenarios em que uma vida ja submetida passa; a equipa seguinte e escolhida pelos cenarios novos que cobre
@@ -1793,6 +1900,27 @@
   // alternativa: uma vida de cada vez, sempre com a melhor equipa (supoe equipas de qualidade parecida nas jornadas seguintes)
   var pSeq = 1 - Math.pow(1 - resultados[idx].p, 4);
 
+  // segunda equipa, so para comparar: mesma janela de jogos, com as previsoes do SoProb
+  var nSoprob = escolhidas.filter(function (c) { return c.sp; }).length, testeSoprob = null;
+  if (nSoprob) {
+    try {
+      estado('A comparar com as previsões do SoProb...');
+      await new Promise(function (r) { setTimeout(r, 20); });
+      testeSoprob = comSoprob(function () {
+        var eqN = resultados[idx], eqS = otimizar(HORIZONTES[idx].horas, {}), ok = 0;
+        for (var k = 0; k < SIMS; k++) {
+          var tot = 0;
+          for (var t = 0; t < 5; t++) tot += eqN.eq[t].base[k] * (eqN.eq[t].bonus + (t === eqN.cap ? 0.5 : 0));
+          if (tot >= alvo) ok++;
+        }
+        var pN = ok / SIMS;
+        // a procura e aproximada: se a equipa normal for tao boa com estes dados, e essa que fica
+        if (!eqS || eqS.p <= pN) eqS = { eq: eqN.eq, cap: eqN.cap, p: pN, media: eqN.eq.reduce(function (s, c, t) { return s + c.mb * (c.bonus + (t === eqN.cap ? 0.5 : 0)); }, 0) };
+        return { pNormal: pN, res: eqS };
+      });
+    } catch (e) { testeSoprob = null; } // o teste nunca pode impedir a recomendacao
+  }
+
   var blocos = [];
   var conselho = pelo1 >= pSeq - 0.03
     ? 'Conselho: submete as vidas todas já. Ganhas tempo e perdes pouca probabilidade.'
@@ -1880,6 +2008,27 @@
       else blocos.push(['p', 'Abaixo do limiar — plantel escondido.']);
     });
   }
+  var textosSp = [];
+  if (!dadosSoprob) textosSp.push('Sem dados do SoProb das últimas 24 horas. Para comparar, usa o marcador SoProb na página Set Players e cola aqui os dados. A recomendação acima não depende disto.');
+  else {
+    textosSp.push('Dados copiados em ' + dataHora(dadosSoprob.t) + ': ' + nSoprob + ' de ' + escolhidas.length + ' jogadores analisados têm previsão do SoProb. É só um teste: a recomendação acima não muda.');
+    if (testeSoprob) {
+      var rSp = testeSoprob.res, rN = resultados[idx];
+      textosSp.push('Equipa recomendada: ' + pctLimiar(rN.p) + ' de passar com os dados normais, ' + pctLimiar(testeSoprob.pNormal) + ' com os do SoProb.');
+      if (chaveEq(rSp) === chaveEq(rN)) textosSp.push('O SoProb escolheria a mesma equipa e o mesmo capitão.');
+      else if (mostrarPlantel(alvo, rN.p)) {
+        var foraSp = rN.eq.filter(function (c) { return rSp.eq.indexOf(c) < 0; }), dentroSp = rSp.eq.filter(function (c) { return rN.eq.indexOf(c) < 0; });
+        var nomesSp = function (l) { return l.map(function (c) { return c.nome; }).join(', '); };
+        textosSp.push('Com o SoProb, a melhor equipa teria ' + pctLimiar(rSp.p) + ' de passar. ' +
+          (dentroSp.length ? 'Entravam: ' + nomesSp(dentroSp) + '. Saíam: ' + nomesSp(foraSp) + '. ' : 'Os jogadores seriam os mesmos. ') + 'Capitão: ' + rSp.eq[rSp.cap].nome + '.');
+      } else textosSp.push('O SoProb escolheria outra equipa, com ' + pctLimiar(rSp.p) + ' de passar. Plantel escondido, porque estás abaixo do limiar.');
+      if (mostrarPlantel(alvo, rN.p)) rN.eq.forEach(function (c) {
+        if (c.sp && c.sp.st !== null && Math.abs(c.sp.st / 100 - c.m.pTit) >= 0.3)
+          textosSp.push('Titularidade a confirmar: ' + c.nome + ', SoProb ' + pct(c.sp.st / 100) + ', otimizador ' + pct(c.m.pTit) + '.');
+      });
+    }
+  }
+  blocos.push(['soprob', { textos: textosSp }]);
   var notasTexto = 'Simulação de 20 mil cenários por jogador, com as previsões e a titularidade do Sorare, o histórico dos últimos 10 jogos e os golos esperados das odds. «Na equipa» é o contributo médio de cada carta, já com risco de não ser titular, bónus e extra de capitão; somando as 5 obtém-se a média esperada. O capitão é o que dá maior probabilidade de passar. Detalhes no LEIA-ME do repositório.';
   if (regrasApi && regrasApi.titulos.length) {
     notasTexto += ' Regras oficiais: ' + regrasApi.titulos.join('; ') + '.';
@@ -1928,6 +2077,7 @@
         pTit: r1(c.m.pTit), pHist: c.m.pHist === null ? null : r1(c.m.pHist), nTitH: c.m.nTitH, pEntra: r1(c.m.pEntra), mu: r1(c.m.mu), media: r1(c.mb),
         dp: r1(Math.sqrt(c.vb)), minutosAteJogo: minutos, fase: minutos <= 90 ? 'perto-do-jogo' : 'antes',
         carta: c.carta, bonus: c.bonus, v: VERSAO };
+      if (c.sp) registoJog.sp = { t: dadosSoprob.t, ps: c.sp.ps, q: c.sp.q, p7: c.sp.p7, p8: c.sp.p8, st: c.sp.st, ds: c.sp.ds };
       if (comQuantis.has(c)) registoJog.quantis = quantisDist(c.base);
       reg.jog[c.slug + '|' + idj] = registoJog;
     };
@@ -1949,6 +2099,12 @@
       reg.eq.push(registoEq);
     };
     guardaEq(melhorReg, 'melhor');
+    // par de comparacao da mesma corrida (mesmo t): a equipa que o SoProb escolheria, com as probabilidades do SoProb
+    if (testeSoprob) comSoprob(function () {
+      guardaEq(testeSoprob.res, 'soprob');
+      var ult = reg.eq[reg.eq.length - 1];
+      ult.pNormal = r1(testeSoprob.pNormal); ult.nSoprob = ult.cartas.length ? testeSoprob.res.eq.filter(function (c) { return c.sp; }).length : 0;
+    });
     plano.forEach(function (e, n) { if (n > 0) guardaEq(e, 'vida' + (n + 1)); });
     // candidatas do top 20 sem repetir a melhor, que ja ficou guardada como proposta; a ordem mantem a posicao no top
     var sigMelhor = melhorReg ? assinatura(melhorReg) : null;
