@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.29
+/* Otimizador Arcade Sorare - v5.30
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -26,6 +26,10 @@
    - Registo da equipa submetida (chave sao-submissoes): marca de um toque antes de construir,
      confirmacao automatica pelo desaparecimento das cartas do pool e fusao com as equipas
      submetidas lidas da API, desfecho calculado pelo analisador.
+   - Identidade visual «noite dourada» (v5.30, pedido de Fabio): fundo sempre preto, ouro como
+     identidade, menta/ambar/vermelho suave para estados sempre com texto, medidor probabilidade
+     vs limiar, selo de decisao, chips de titularidade e tempos dos jogos (so visuais, aria-hidden
+     quando duplicam texto). Zero mudancas ao modelo, procura, limiares, API ou registo.
    - Quarta opcao, sem filtro de dias: todos os jogos elegiveis, com a percentagem de passar o nivel atual
      e as cartas recomendadas (tambem escondidas abaixo do limiar, como nas outras opcoes). */
 (async function () {
@@ -62,80 +66,113 @@
     return Math.min(100, 60 + 10 * (k - 1));
   }
 
-  // ---------- painel acessivel, tema escuro inspirado no tabuleiro Divination ----------
+  // ---------- painel acessivel: identidade «noite dourada» (v5.30, pedido de Fabio) ----------
+  // Fundo sempre preto (#000). Acentos: ouro #f2c94c (identidade), menta #63e6a4 (submeter),
+  // ambar #ffb454 (esperar/avisos), vermelho suave #ff9d94 (alertas), violeta #c4b5fd (detalhes).
+  // Estado nunca so por cor: selos e avisos trazem sempre texto; elementos so visuais vao aria-hidden.
   var CSS = [
-    '#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(820px,96vw);overflow:auto;',
-    'background:#12102e;color:#f1ecff;',
-    'font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;border:1px solid #3d3478;border-radius:20px;',
-    'box-shadow:0 30px 80px rgba(4,2,18,.65),inset 0 1px 0 rgba(255,255,255,.06);padding:0 24px 28px;box-sizing:border-box;-webkit-font-smoothing:antialiased}',
+    '#sao-painel{position:fixed;top:12px;right:12px;bottom:12px;z-index:2147483647;width:min(860px,96vw);overflow:auto;',
+    'background:#000;color:#f7f4ec;',
+    'font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;border:1px solid #33302a;border-radius:22px;',
+    'box-shadow:0 30px 90px rgba(0,0,0,.85),0 0 0 1px rgba(242,201,76,.12),inset 0 1px 0 rgba(255,255,255,.05);padding:0 24px 30px;box-sizing:border-box;-webkit-font-smoothing:antialiased}',
     '#sao-painel *{box-sizing:border-box}',
+    '#sao-painel ::selection{background:#f2c94c;color:#000}',
     '#sao-painel .sao-topo{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -24px;',
-    'padding:14px 24px;background:rgba(16,12,43,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #2c2560;z-index:2}',
-    '#sao-painel .sao-marca{font:700 18px/1.2 "Avenir Next",-apple-system,sans-serif;letter-spacing:.01em;display:flex;align-items:center;gap:8px}',
-    '#sao-painel .sao-marca span{color:#1b1440;background:linear-gradient(135deg,#f3d58f,#d9a94e);padding:3px 9px;border-radius:999px;font-size:13px}',
-    '#sao-painel button{font:600 15px/1 -apple-system,sans-serif;color:#f1ecff;background:#2a2360;border:1px solid #574bb0;',
-    'border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}',
-    '#sao-painel button:hover{background:#352c78}',
-    '#sao-painel button:focus-visible,#sao-painel summary:focus-visible,#sao-painel select:focus-visible{outline:3px solid #f3d58f;outline-offset:3px}',
-    '#sao-painel .sao-politica{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:6px}',
-    '#sao-painel .sao-politica label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:#e2dbff}',
-    '#sao-painel select{font:600 15px/1 -apple-system,sans-serif;color:#f1ecff;background:#2a2360;border:1px solid #574bb0;border-radius:12px;padding:10px 12px;min-height:44px}',
-    '#sao-painel .sao-acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}',
-    '#sao-painel .sao-acoes-col{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}',
-    '#sao-painel .sao-status{grid-column:1/-1;color:#ffe2ae;font-weight:600;max-width:none}',
-    '#sao-painel .sao-pergunta{border:1px solid rgba(255,196,92,.55);background:rgba(255,196,92,.10);border-radius:14px;padding:14px 16px;margin-top:18px}',
-    '#sao-painel .sao-pergunta p{color:#ffe2ae;font-weight:600;max-width:none}',
+    'padding:14px 24px;background:rgba(0,0,0,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #26241f;z-index:3}',
+    '#sao-painel .sao-marca{font:700 18px/1.2 "Avenir Next",-apple-system,sans-serif;letter-spacing:.01em;display:flex;align-items:center;gap:9px;color:#fff}',
+    '#sao-painel .sao-marca::before{content:"";width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#f2c94c 60%,#b8860b);box-shadow:0 0 12px rgba(242,201,76,.75)}',
+    '#sao-painel .sao-marca span{color:#000;background:linear-gradient(135deg,#ffe9a8,#f2c94c 55%,#d9a441);padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800}',
+    '#sao-painel button{font:600 15px/1.2 -apple-system,sans-serif;color:#f7f4ec;background:#171712;border:1px solid #4a463c;',
+    'border-radius:13px;padding:11px 17px;min-height:44px;cursor:pointer;transition:background .15s ease,border-color .15s ease}',
+    '#sao-painel button:hover{background:#221f18;border-color:#f2c94c}',
+    '#sao-painel button:active{transform:translateY(1px)}',
+    '#sao-painel button:disabled{opacity:.55;cursor:default;transform:none}',
+    '#sao-painel button.sao-primario{background:linear-gradient(135deg,#ffe9a8,#f2c94c 60%,#e0aa3e);color:#000;border-color:#f2c94c;font-weight:800}',
+    '#sao-painel button.sao-primario:hover{background:linear-gradient(135deg,#fff3c4,#ffd968 60%,#f2c94c)}',
+    '#sao-painel button:focus-visible,#sao-painel summary:focus-visible,#sao-painel select:focus-visible{outline:3px solid #f2c94c;outline-offset:3px}',
+    '#sao-painel .sao-politica{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:8px}',
+    '#sao-painel .sao-politica label{display:flex;flex-direction:column;gap:5px;font-weight:600;color:#e8e2d4;font-size:13px;letter-spacing:.02em}',
+    '#sao-painel select{font:600 15px/1 -apple-system,sans-serif;color:#fff;background:#171712;border:1px solid #4a463c;border-radius:12px;padding:11px 12px;min-height:44px}',
+    '#sao-painel .sao-acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}',
+    '#sao-painel .sao-acoes-col{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}',
+    '#sao-painel .sao-status{grid-column:1/-1;color:#ffd98a;font-weight:600;max-width:none;min-height:1.2em}',
+    '#sao-painel .sao-pergunta{border:1px solid #8a6420;background:#141007;border-radius:16px;padding:16px 18px;margin-top:18px}',
+    '#sao-painel .sao-pergunta p{color:#ffe3ae;font-weight:600;max-width:none}',
     '#sao-painel h2:focus{outline:none}',
-    '#sao-painel h2{font:700 13px/1.3 -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:30px 0 10px;color:#f3d58f;padding-top:18px;border-top:1px solid #2c2560}',
+    '#sao-painel h2{display:flex;align-items:center;gap:10px;font:800 13px/1.3 -apple-system,sans-serif;letter-spacing:.11em;text-transform:uppercase;margin:34px 0 12px;color:#f2c94c;padding-top:20px;border-top:1px solid #26241f}',
+    '#sao-painel h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(242,201,76,.45),transparent)}',
     '#sao-painel h3{font:600 15px/1.45 -apple-system,sans-serif;margin:14px 0 6px;color:#fff}',
-    '#sao-painel p{margin:0 0 10px;color:#d6cff2;max-width:68ch}',
-    '#sao-painel p.sao-nota{background:rgba(255,196,92,.08);border:1px solid rgba(255,196,92,.35);border-radius:12px;padding:10px 14px;color:#ffe2ae;max-width:none}',
-    '#sao-painel .sao-estado{padding:48px 0;font-size:17px;color:#e2dbff}',
-    '#sao-painel .sao-resumo{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:center;margin-top:18px;',
-    'padding:22px 22px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(243,213,143,.13),rgba(122,92,255,.10));border:1px solid rgba(243,213,143,.4)}',
-    '#sao-painel .sao-grande{font:800 54px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
-    '#sao-painel .sao-grande small{font-size:28px;margin-left:2px;font-weight:700}',
-    '#sao-painel .sao-barra{grid-column:1/-1;height:8px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}',
-    '#sao-painel .sao-barra i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#d9a94e,#f3d58f)}',
-    '#sao-painel .sao-resumo h2{margin:0 0 4px;font:700 20px/1.25 "Avenir Next",-apple-system,sans-serif;letter-spacing:0;text-transform:none;color:#fff;padding:0;border:0}',
-    '#sao-painel .sao-meta{color:#d6cff2}',
-    '#sao-painel .sao-rodape{color:#bdb3e6;font-size:13px;margin-top:8px}',
+    '#sao-painel p{margin:0 0 10px;color:#ddd6c6;max-width:68ch}',
+    '#sao-painel p.sao-nota{background:#141007;border:1px solid #8a6420;border-left:5px solid #ffb454;border-radius:13px;padding:11px 15px;color:#ffe3ae;max-width:none}',
+    '#sao-painel .sao-estado{padding:56px 0;font-size:17px;color:#e8e2d4}',
+    '#sao-painel .sao-resumo{position:relative;display:grid;grid-template-columns:auto 1fr;gap:10px 26px;align-items:center;margin-top:20px;overflow:hidden;',
+    'padding:24px 24px 22px;border-radius:20px;background:radial-gradient(120% 160% at 0% 0%,rgba(242,201,76,.14),transparent 55%),#0a0a08;border:1px solid #4a3d1c;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}',
+    '#sao-painel .sao-grande{font:800 62px/1 "Avenir Next",-apple-system,sans-serif;color:#f2c94c;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-shadow:0 0 26px rgba(242,201,76,.35)}',
+    '#sao-painel .sao-grande small{font-size:30px;margin-left:2px;font-weight:700;color:#ffe9a8}',
+    '#sao-painel .sao-selo{display:inline-flex;align-items:center;gap:7px;font:800 12px/1 -apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;border-radius:999px;padding:7px 12px;margin-bottom:9px;border:1px solid}',
+    '#sao-painel .sao-selo::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}',
+    '#sao-painel .sao-selo.submeter{color:#63e6a4;border-color:#2f7d57;background:rgba(99,230,164,.10)}',
+    '#sao-painel .sao-selo.esperar{color:#ffb454;border-color:#8a6420;background:rgba(255,180,84,.10)}',
+    '#sao-painel .sao-medidor{grid-column:1/-1;margin-top:6px}',
+    '#sao-painel .sao-barra{position:relative;height:12px;border-radius:999px;background:#1c1a15;border:1px solid #33302a}',
+    '#sao-painel .sao-barra i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b8860b,#f2c94c 70%,#ffe9a8);box-shadow:0 0 14px rgba(242,201,76,.45)}',
+    '#sao-painel .sao-barra.acima i{background:linear-gradient(90deg,#1f9d63,#63e6a4 75%,#c8ffe2);box-shadow:0 0 14px rgba(99,230,164,.45)}',
+    '#sao-painel .sao-barra.abaixo i{background:linear-gradient(90deg,#b8641b,#ffb454 75%,#ffe3ae);box-shadow:0 0 14px rgba(255,180,84,.40)}',
+    '#sao-painel .sao-marca-limiar{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #000,0 0 10px rgba(255,255,255,.65)}',
+    '#sao-painel .sao-medidor-legenda{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12px;color:#c9c2ae;font-variant-numeric:tabular-nums}',
+    '#sao-painel .sao-resumo h2{margin:0 0 5px;font:800 21px/1.25 "Avenir Next",-apple-system,sans-serif;letter-spacing:0;text-transform:none;color:#fff;padding:0;border:0}',
+    '#sao-painel .sao-resumo h2::after{display:none}',
+    '#sao-painel .sao-meta{color:#ddd6c6}',
+    '#sao-painel .sao-rodape{color:#c9c2ae;font-size:13px;margin-top:10px}',
     '#sao-painel .sao-resumo p{margin:0}',
-    '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:2px;padding-top:10px;border-top:1px solid rgba(243,213,143,.25);color:#fff;font-weight:600;max-width:none}',
-    '#sao-painel .sao-limiar{grid-column:1/-1;margin-top:4px;border-radius:12px;padding:10px 14px;font-weight:700;max-width:none}',
-    '#sao-painel .sao-limiar.abaixo{background:rgba(255,107,107,.14);border:1px solid rgba(255,140,140,.65);border-left:5px solid #ff8c8c;color:#ffe1e1}',
-    '#sao-painel .sao-limiar.acima{background:rgba(110,231,168,.12);border:1px solid rgba(110,231,168,.55);border-left:5px solid #6ee7a8;color:#dcffe9}',
-    '#sao-painel p.sao-par{color:#e2dbff;font-weight:500;margin:0 0 6px}',
-    '#sao-painel .sao-linha{display:inline-block;color:#1b1440;background:#f3d58f;font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px;margin-bottom:12px}',
-    '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}',
-    '#sao-painel li.sao-carta{display:flex;flex-direction:column;background:#1c1844;border:1px solid #3a3175;border-radius:14px;padding:10px;font-size:13px;line-height:1.4;color:#d0c8ef;min-width:0;overflow-wrap:anywhere}',
-    '#sao-painel li.sao-carta.cap{border-color:#f3d58f;box-shadow:0 0 0 1px #f3d58f,0 10px 28px rgba(243,213,143,.20)}',
-    '#sao-painel .sao-foto{position:relative;margin-bottom:8px}',
-    '#sao-painel li.sao-carta img{display:block;width:100%;height:132px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)}',
-    '#sao-painel .sao-etq{position:absolute;top:4px;font:700 11px/1 -apple-system,sans-serif;padding:5px 7px;border-radius:999px}',
-    '#sao-painel .sao-etq.cap{left:4px;background:#1b1440;color:#f3d58f;border:1px solid #f3d58f}',
+    '#sao-painel .sao-conselho{grid-column:1/-1;margin-top:2px;padding-top:11px;border-top:1px solid #2c281c;color:#f7f4ec;font-weight:600;max-width:none}',
+    '#sao-painel .sao-limiar{grid-column:1/-1;margin-top:6px;border-radius:13px;padding:12px 15px;font-weight:700;max-width:none}',
+    '#sao-painel .sao-limiar.abaixo{background:#1a0d0b;border:1px solid #a34a42;border-left:5px solid #ff9d94;color:#ffe3df}',
+    '#sao-painel .sao-limiar.acima{background:#07150d;border:1px solid #2f7d57;border-left:5px solid #63e6a4;color:#dcffec}',
+    '#sao-painel p.sao-par{color:#e8e2d4;font-weight:500;margin:0 0 8px}',
+    '#sao-painel .sao-linha{display:inline-block;color:#000;background:linear-gradient(135deg,#ffe9a8,#f2c94c);font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;margin-bottom:14px;font-variant-numeric:tabular-nums}',
+    '#sao-painel .sao-tempos{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:0 0 12px}',
+    '#sao-painel .sao-tempos li{font:600 12px/1 -apple-system,sans-serif;color:#e8e2d4;background:#12110d;border:1px solid #33302a;border-radius:999px;padding:7px 11px;font-variant-numeric:tabular-nums}',
+    '#sao-painel .sao-tempos li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#c4b5fd;margin-right:7px;vertical-align:1px}',
+    '#sao-painel ul.sao-cartas{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}',
+    '#sao-painel li.sao-carta{position:relative;display:flex;flex-direction:column;background:#0d0d0b;border:1px solid #33302a;border-top:3px solid #4a463c;border-radius:16px;padding:11px;font-size:13px;line-height:1.45;color:#ddd6c6;min-width:0;overflow-wrap:anywhere}',
+    '#sao-painel li.sao-carta.pos-gr{border-top-color:#63e6a4}',
+    '#sao-painel li.sao-carta.pos-def{border-top-color:#7dd3fc}',
+    '#sao-painel li.sao-carta.pos-med{border-top-color:#c4b5fd}',
+    '#sao-painel li.sao-carta.pos-av{border-top-color:#ffb454}',
+    '#sao-painel li.sao-carta.cap{border-color:#f2c94c;box-shadow:0 0 0 1px #f2c94c,0 14px 34px rgba(242,201,76,.18)}',
+    '#sao-painel .sao-foto{position:relative;margin-bottom:9px}',
+    '#sao-painel li.sao-carta img{display:block;width:100%;height:132px;object-fit:contain;border-radius:11px;background:#000}',
+    '#sao-painel .sao-etq{position:absolute;top:5px;font:800 11px/1 -apple-system,sans-serif;letter-spacing:.05em;padding:6px 8px;border-radius:999px}',
+    '#sao-painel .sao-etq.cap{left:5px;background:#000;color:#f2c94c;border:1px solid #f2c94c}',
     '#sao-painel li.sao-carta strong{display:block;color:#fff;font-size:15px;line-height:1.25}',
-    '#sao-painel li.sao-carta .papel{display:block;color:#f3d58f;font-weight:600;margin:2px 0 4px}',
+    '#sao-painel li.sao-carta .papel{display:block;color:#f2c94c;font-weight:700;margin:2px 0 4px}',
     '#sao-painel li.sao-carta span{display:block}',
-    '#sao-painel .sao-jogo{color:#bdb3e6;margin-bottom:8px}',
-    '#sao-painel .sao-previsto{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;padding:8px 0 2px;border-top:1px solid #322a68}',
-    '#sao-painel .sao-num{font:800 36px/1 "Avenir Next",-apple-system,sans-serif;color:#f3d58f;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
-    '#sao-painel .sao-extra{font:700 13px/1 -apple-system,sans-serif;color:#1b1440;background:#f3d58f;border-radius:999px;padding:5px 8px;white-space:nowrap}',
-    '#sao-painel .sao-extra.sem{background:transparent;color:#bdb3e6;border:1px solid #3a3175;font-weight:600}',
-    '#sao-painel .sao-rotulo{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b8aee3;margin:-4px 0 8px}',
-    '#sao-painel .sao-aviso{color:#ffe2ae;background:rgba(255,196,92,.10);border-radius:8px;padding:6px 8px;font-size:12px;margin:0 0 8px}',
+    '#sao-painel .sao-jogo{color:#c9c2ae;margin-bottom:8px}',
+    '#sao-painel .sao-chip{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font:700 12px/1 -apple-system,sans-serif;border-radius:999px;padding:6px 10px;margin-bottom:9px;border:1px solid}',
+    '#sao-painel .sao-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}',
+    '#sao-painel .sao-chip.alta{color:#63e6a4;border-color:#2f7d57;background:rgba(99,230,164,.09)}',
+    '#sao-painel .sao-chip.media{color:#ffb454;border-color:#8a6420;background:rgba(255,180,84,.09)}',
+    '#sao-painel .sao-chip.baixa{color:#ff9d94;border-color:#a34a42;background:rgba(255,157,148,.09)}',
+    '#sao-painel .sao-previsto{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:2px 0 8px;padding:9px 0 2px;border-top:1px solid #2c281c}',
+    '#sao-painel .sao-num{font:800 38px/1 "Avenir Next",-apple-system,sans-serif;color:#f2c94c;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
+    '#sao-painel .sao-extra{font:800 12px/1 -apple-system,sans-serif;color:#000;background:linear-gradient(135deg,#ffe9a8,#f2c94c);border-radius:999px;padding:6px 9px;white-space:nowrap}',
+    '#sao-painel .sao-extra.sem{background:transparent;color:#c9c2ae;border:1px solid #4a463c;font-weight:600}',
+    '#sao-painel .sao-rotulo{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#c9c2ae;margin:-4px 0 9px}',
+    '#sao-painel .sao-aviso{color:#ffe3ae;background:#141007;border:1px solid #8a6420;border-radius:10px;padding:7px 9px;font-size:12px;margin:0 0 9px}',
     '#sao-painel dl{margin:auto 0 0;display:grid;gap:0}',
-    '#sao-painel dl div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px;border-top:1px solid #322a68;padding:4px 0}',
+    '#sao-painel dl div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px;border-top:1px solid #2c281c;padding:5px 0}',
     '#sao-painel dl div.longo{grid-template-columns:1fr}',
     '#sao-painel dl div.longo dd{text-align:left;font-weight:500;font-size:12px}',
-    '#sao-painel dt{color:#b8aee3}',
-    '#sao-painel dd{margin:0;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}',
-    '#sao-painel details{margin-top:26px;border-top:1px solid #2c2560;padding-top:8px}',
-    '#sao-painel summary{cursor:pointer;font-weight:600;color:#e2dbff;min-height:44px;display:flex;align-items:center}',
-    '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar{border:1px solid CanvasText}#sao-painel .sao-barra{display:none}}',
-    '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 20px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr}#sao-painel .sao-grande{font-size:44px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+    '#sao-painel dt{color:#c9c2ae}',
+    '#sao-painel dd{margin:0;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}',
+    '#sao-painel details{margin-top:28px;border-top:1px solid #26241f;padding-top:8px}',
+    '#sao-painel summary{cursor:pointer;font-weight:700;color:#e8e2d4;min-height:44px;display:flex;align-items:center}',
+    '@media (prefers-reduced-motion:reduce){#sao-painel *{transition:none!important;animation:none!important}#sao-painel button:active{transform:none}}',
+    '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar,#sao-painel .sao-chip,#sao-painel .sao-selo{border:1px solid CanvasText}#sao-painel .sao-medidor{display:none}}',
+    '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 22px;border-radius:18px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr;padding:20px 18px}#sao-painel .sao-grande{font-size:50px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.29';
+  var VERSAO = '5.30';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -761,7 +798,8 @@
     return e;
   }
   function cartaTile(c, papel, capitao) {
-    var li = no('li', 'sao-carta' + (capitao ? ' cap' : ''));
+    var classePos = { Goalkeeper: ' pos-gr', Defender: ' pos-def', Midfielder: ' pos-med', Forward: ' pos-av' }[c.pos] || '';
+    var li = no('li', 'sao-carta' + classePos + (capitao ? ' cap' : ''));
     var b = Math.round((c.bonus - 1) * 100);
     var foto = no('div', 'sao-foto');
     foto.setAttribute('aria-hidden', 'true');
@@ -777,6 +815,11 @@
     li.appendChild(no('strong', '', c.nome));
     li.appendChild(no('span', 'papel', papel + (capitao ? ', capitão' : '')));
     li.appendChild(no('span', 'sao-jogo', (c.g.casa ? 'Em casa contra ' : 'Fora contra ') + c.g.vs + ', ' + hora(c.g.data)));
+    // chip visual de titularidade (duplica a linha «Titular» da lista: escondido do leitor)
+    var chipTit = no('span', 'sao-chip ' + (c.m.pTit >= 0.8 ? 'alta' : c.m.pTit >= 0.5 ? 'media' : 'baixa'),
+      'Titular ' + pct(c.m.pTit));
+    chipTit.setAttribute('aria-hidden', 'true');
+    li.appendChild(chipTit);
     // pontuacao prevista na equipa, em numero grande, com a percentagem extra ao lado:
     // contributo medio ja com risco de nao ser titular, bonus da carta e extra de capitao
     var previsto = Math.round(c.mb * (c.bonus + (capitao ? 0.5 : 0)));
@@ -872,18 +915,38 @@
         grande.appendChild(document.createTextNode(pctLimiar(v.p).replace(' %', '')));
         grande.appendChild(no('small', '', '%'));
         var txt = no('div');
+        var infoSelo = limiarInfoDe(v.alvo);
+        if (infoSelo) {
+          var selo = no('span', 'sao-selo ' + (v.p >= infoSelo.lim ? 'submeter' : 'esperar'),
+            v.p >= infoSelo.lim ? 'Acima do limiar' : 'Abaixo do limiar');
+          selo.setAttribute('aria-hidden', 'true'); // o aviso de limiar logo abaixo diz o mesmo em texto
+          txt.appendChild(selo);
+        }
         var h = no('h2', '', 'Alvo de ' + v.alvo + ' pontos');
         h.id = 'sao-tit-resumo';
         txt.appendChild(h);
         txt.appendChild(no('p', 'sao-meta', pctLimiar(v.p) + ' de passar · média esperada ' + v.media + ' · ' + v.quando + '.'));
         r.appendChild(grande);
         r.appendChild(txt);
-        var barra = no('div', 'sao-barra');
-        barra.setAttribute('aria-hidden', 'true');
+        // medidor visual probabilidade vs limiar (escondido do leitor: a meta e o aviso dizem os numeros)
+        var medidor = no('div', 'sao-medidor');
+        medidor.setAttribute('aria-hidden', 'true');
+        var infoMed = limiarInfoDe(v.alvo);
+        var barra = no('div', 'sao-barra' + (infoMed ? (v.p >= infoMed.lim ? ' acima' : ' abaixo') : ''));
         var enche = no('i');
-        enche.style.width = Math.max(2, Math.round(v.p * 100)) + '%';
+        enche.style.width = Math.max(2, Math.min(100, Math.round(v.p * 100))) + '%';
         barra.appendChild(enche);
-        r.appendChild(barra);
+        if (infoMed && infoMed.lim > 0) {
+          var marcaLim = no('span', 'sao-marca-limiar');
+          marcaLim.style.left = 'calc(' + Math.min(100, Math.round(infoMed.lim * 100)) + '% - 1px)';
+          barra.appendChild(marcaLim);
+        }
+        medidor.appendChild(barra);
+        var legenda = no('div', 'sao-medidor-legenda');
+        legenda.appendChild(no('span', '', 'Probabilidade ' + pctLimiar(v.p)));
+        if (infoMed) legenda.appendChild(no('span', '', 'Limiar ' + pctLimiar(infoMed.lim)));
+        medidor.appendChild(legenda);
+        r.appendChild(medidor);
         var avisoLimiar = textoLimiar(v.alvo, v.p);
         if (avisoLimiar) {
           var pLimiar = no('p', 'sao-limiar ' + (avisoLimiar.acima ? 'acima' : 'abaixo'), avisoLimiar.texto);
@@ -976,12 +1039,14 @@
         }
         var acoes = no('div', 'sao-acoes');
         var acimaLimiar = mostrarPlantel(v.alvo, v.p);
-        acoes.appendChild(criarBotaoMarca({
+        var btPrincipal = criarBotaoMarca({
           texto: acimaLimiar ? 'Submeti a equipa recomendada' : 'Submeti mesmo assim a equipa recomendada',
           aria: ariaMarca('Submeti a equipa recomendada', HORIZONTES[v.horizonteIdx].nome.toLowerCase(), v.res, v.alvo),
           tipo: 'melhor', res: v.res, horizonteIdx: v.horizonteIdx,
           rotuloConfirmacao: 'equipa recomendada para o alvo de ' + v.alvo + ', capitão ' + v.res.eq[v.res.cap].nome
-        }, statusResumo));
+        }, statusResumo);
+        btPrincipal.className = 'sao-primario';
+        acoes.appendChild(btPrincipal);
         acoes.appendChild(criarBotaoMarca({
           texto: 'Submeti outra equipa',
           aria: 'Submeti outra equipa, diferente da recomendada de ' + pctLimiar(v.p) + ' de passar o alvo de ' + v.alvo + '.',
@@ -994,6 +1059,15 @@
       } else if (tipo === 'equipa') {
         var par = PAR_OBRIGATORIO && parDoClube(v.eq);
         if (par) c.appendChild(no('p', 'sao-par', 'Par do mesmo clube: ' + par[0].nome + ' e ' + par[1].nome + '.'));
+        // linha de tempos dos jogos da equipa, so visual (cada carta diz o seu jogo em texto)
+        var tempos = v.eq.map(function (cc) { return cc.g.data; }).sort(function (a, b) { return a - b; })
+          .filter(function (d, i, arr) { return i === 0 || d.getTime() !== arr[i - 1].getTime(); });
+        if (tempos.length > 1) {
+          var ulTempos = no('ul', 'sao-tempos');
+          ulTempos.setAttribute('aria-hidden', 'true');
+          tempos.forEach(function (d) { ulTempos.appendChild(no('li', '', hora(d))); });
+          c.appendChild(ulTempos);
+        }
         var ul = no('ul', 'sao-cartas');
         v.eq.forEach(function (cc, t) {
           ul.appendChild(cartaTile(cc, ROT[t] + (t === 4 ? ' (' + POS[cc.pos] + ')' : ''), t === v.cap));
