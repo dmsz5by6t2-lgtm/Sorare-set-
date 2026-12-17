@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.30
+/* Otimizador Arcade Sorare - v5.31
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -156,7 +156,7 @@
     '#sao-painel .sao-chip.baixa{color:#ff9d94;border-color:#a34a42;background:rgba(255,157,148,.09)}',
     '#sao-painel .sao-previsto{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:2px 0 8px;padding:9px 0 2px;border-top:1px solid #2c281c}',
     '#sao-painel .sao-num{font:800 38px/1 "Avenir Next",-apple-system,sans-serif;color:#f2c94c;font-variant-numeric:tabular-nums;letter-spacing:-.02em}',
-    '#sao-painel .sao-extra{font:800 12px/1 -apple-system,sans-serif;color:#000;background:linear-gradient(135deg,#ffe9a8,#f2c94c);border-radius:999px;padding:6px 9px;white-space:nowrap}',
+    '#sao-painel .sao-extra{font:800 12px/1 -apple-system,sans-serif;color:#000;background:linear-gradient(135deg,#ffe9a8,#f2c94c);border-radius:12px;padding:6px 9px;white-space:normal;display:inline-block;max-width:100%;line-height:1.25;overflow-wrap:anywhere}',
     '#sao-painel .sao-extra.sem{background:transparent;color:#c9c2ae;border:1px solid #4a463c;font-weight:600}',
     '#sao-painel .sao-rotulo{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#c9c2ae;margin:-4px 0 9px}',
     '#sao-painel .sao-aviso{color:#ffe3ae;background:#141007;border:1px solid #8a6420;border-radius:10px;padding:7px 9px;font-size:12px;margin:0 0 9px}',
@@ -172,7 +172,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar,#sao-painel .sao-chip,#sao-painel .sao-selo{border:1px solid CanvasText}#sao-painel .sao-medidor{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 22px;border-radius:18px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr;padding:20px 18px}#sao-painel .sao-grande{font-size:50px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.30';
+  var VERSAO = '5.31';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
