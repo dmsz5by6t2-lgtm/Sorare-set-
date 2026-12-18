@@ -214,6 +214,11 @@ Marcador do Chrome que corre no compositor de equipa de um nível do Arcade do S
 - Propõe alertas 50 minutos antes dos 4 melhores jogos (TOPO), agrupados por hora de início.
 - Tarefa agendada "Jogos com mais potencial do dia": todos os dias às 8:38 de Lisboa, numa sessão nova, corre o script, envia a lista por notificação e cria uma tarefa única "Alerta onzes DIA HH:MM" para cada alerta, sem duplicar. Cada alerta só lembra de confirmar os onzes e correr o otimizador: os onzes não se leem na API sem autenticação.
 
+## Teste da projeção do SoProb (18/12/2026, em curso)
+- O Fábio tem acesso provisório ao SoProb até 24/12/2026. O site diz que a projeção dele (PS) bate a do Sorare em 1,5 pontos por jogador nos 5 melhores e que a do Sorare fica 2,4 pontos abaixo da real (artigo deles, 17 gameweeks, não verificado).
+- Captura só de leitura da página Set Players no Brave do Mac (script e dados em soprob/ na cópia do Mac, fora do GitHub): 18/12, 844 jogadores-jogo de 18 a 21/12, com projeção sem bónus (psRaw) e PS Q80.
+- Falta: capturar de novo nas manhãs de 19 a 21/12 (pedir na conversa, o Mac tem de estar ligado) e, depois dos jogos, comparar com a pontuação real e com o projectedScore do Sorare, só titulares com 45+ minutos. Não copiar dados do SoProb para o modelo nem para o repositório.
+
 ## Próximos passos
 1. Feito: teste em Node, revalidação e nova afinação (5.2), registo de previsões, teste de equipas e versão 5.3.
 2. Correr o marcador 5.3 antes de cada vida e copiar o registo pelo menos uma vez por semana; correr node teste/registo.js para medir a probabilidade de titular e a calibração das equipas.
