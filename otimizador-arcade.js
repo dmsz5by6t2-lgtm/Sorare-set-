@@ -1,4 +1,4 @@
-/* Otimizador Arcade Sorare - v5.31
+/* Otimizador Arcade Sorare - v5.33
    Corre dentro da pagina do Sorare, no compositor de equipa de um nivel do Arcade.
    - Cartas elegiveis, bonus, previsoes e titularidade: lidos pela propria pagina (sempre atualizados, incluindo cartas novas de packs).
    - Historico detalhado dos ultimos 10 jogos (pontos, parte decisiva, minutos, titular, golos, assistencias,
@@ -172,7 +172,7 @@
     '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar,#sao-painel .sao-chip,#sao-painel .sao-selo{border:1px solid CanvasText}#sao-painel .sao-medidor{display:none}}',
     '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 22px;border-radius:18px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr;padding:20px 18px}#sao-painel .sao-grande{font-size:50px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
   ].join('');
-  var VERSAO = '5.32';
+  var VERSAO = '5.33';
   // titular no jogo seguinte a partir dos 10 jogos anteriores da equipa (regressao logistica afinada em 17171 casos, versao 5.10):
   // titular em quantos, titular em que proporcao dos jogos em que foi convocado, convocado em quantos,
   // titular e convocado nos 3 ultimos, convocado no ultimo. Nao ser convocado (lesao, castigo) pesa menos do que ficar no banco.
@@ -193,6 +193,9 @@
   var PESO_SORARE = 0.75; // 0,5 para 0,75 em 16/12/2026: registo de previsoes (360 casos) mostrou a titularidade subestimada; Brier 0,122 a 50%, 0,114 a 75%, 0,111 a 100%
   // regra do par do mesmo clube (versao 5.15): desligada na 5.16, porque o teste (teste/par.js) mostrou que nao ajuda a passar
   var PAR_OBRIGATORIO = false;
+  // sem adversarios (versao 5.33, pedido do utilizador): a equipa nao junta cartas de equipas que se defrontam no mesmo jogo.
+  // O teste de 13/12 (teste/regras.js) deu esta regra como neutra; so se aceitam adversarios se nao houver outra equipa possivel.
+  var SEM_ADVERSARIOS = true;
   // limiares de submissao adaptativos (16/12/2026, teste de campanha com 20000 campanhas):
   // base por alvo (440/480 baixam de 8/3% para 6/2%) x multiplicador de vidas restantes x multiplicador
   // de folga (folga = janelas ate ao fim - vidas restantes). Muitas vidas: submeter mais cedo;
@@ -889,6 +892,8 @@
     linha('Se titular', String(Math.round(c.m.mu)));
     if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
     else linha('Golo ou assist.', pct(c.m.pDec));
+    // 70 pontos ou mais se for titular, sem bonus da carta (versao 5.33, ideia do P70 % do SoProb)
+    linha('70+ se titular', pct(c.m.p70));
     if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
       li.appendChild(no('p', 'sao-aviso', 'Titularidade incerta: Sorare ' + pct(c.m.pSorare) + ', histórico ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
     li.appendChild(dl);
@@ -1720,8 +1725,9 @@
       arr[k] = x; s += x; s2 += x * x;
     }
     c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
+    var n70 = 0; for (var k7 = 0; k7 < SIMS; k7++) if (ehTit[k7] && arr[k7] >= 70) n70++;
     c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nConvH: nConvH, nH: detalhe ? h.length : 0, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
-      pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
+      pDec: nTit ? conta.n / nTit : 0, p70: nTit ? n70 / nTit : 0, detalhe: detalhe };
     c.sp = previsaoSoprob(idxSoprob, c.slug, c.g.data.getTime());
     if (c.sp) {
       var bsp = cenariosSoprob(arr, ehTit, c.sp), t1 = 0, t2 = 0;
@@ -1778,11 +1784,17 @@
       pares('Forward', 'Forward', true).forEach(function (pr) { tentativas.push([G, D, M, [pr[0]], [pr[1]]]); });
       if (!tentativas.length) { otimizar.semPar = true; return null; }
     } else tentativas.push([G, D, M, F, X]);
+    var advDe = function (eq) {
+      for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) if (eq[a].g.id === eq[b].g.id && eq[a].g.eq !== eq[b].g.eq) return true;
+      return false;
+    };
+    var enumerar = function (permitirAdv) {
     tentativas.forEach(function (lst) {
     lst[0].forEach(function (g) { lst[1].forEach(function (d) { lst[2].forEach(function (m) { lst[3].forEach(function (f) { lst[4].forEach(function (x) {
       var eq = [g, d, m, f, x];
       var sl = {};
       for (var t = 0; t < 5; t++) { if (sl[eq[t].slug]) return; sl[eq[t].slug] = 1; }
+      if (!permitirAdv && advDe(eq)) return;
       var chave = eq.map(function (c) { return c.carta; }).sort().join(',');
       if (vistos[chave]) return; vistos[chave] = 1;
       var mu = 0, va = 0;
@@ -1802,6 +1814,10 @@
       }
     }); }); }); }); });
     });
+    };
+    otimizar.comAdv = false;
+    enumerar(!SEM_ADVERSARIOS);
+    if (!cand.length && SEM_ADVERSARIOS) { vistos = {}; limiar = 0; otimizar.comAdv = true; enumerar(true); }
     cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
     cand = cand.slice(0, 400);
     var melhor = null, semAdv = null;
@@ -1992,7 +2008,8 @@
     jaMostradas[ch] = hh + 1;
     blocos.push(['equipa', rr, { tipo: 'horizonte' + (hh + 1), horizonteIdx: hh, nomeOpcao: HORIZONTES[hh].nome.toLowerCase() }]);
     if (rr.adv) {
-      blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
+      blocos.push(['p', SEM_ADVERSARIOS ? 'Aviso: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo. Não havia nenhuma equipa possível sem adversários neste período.' :
+        'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
         (rr.adv.alt ? ' Sem adversários: ' + pct(rr.adv.alt.p) + '.' : '')]);
     }
   }

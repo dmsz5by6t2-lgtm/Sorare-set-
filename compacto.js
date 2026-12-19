@@ -127,7 +127,7 @@ var CSS = [
 '@media (forced-colors:active){#sao-painel li.sao-carta,#sao-painel .sao-resumo,#sao-painel p.sao-nota,#sao-painel .sao-limiar,#sao-painel .sao-chip,#sao-painel .sao-selo{border:1px solid CanvasText}#sao-painel .sao-medidor{display:none}}',
 '@media (max-width:560px){#sao-painel{left:6px;right:6px;top:6px;bottom:6px;width:auto;padding:0 14px 22px;border-radius:18px}#sao-painel .sao-topo{margin:0 -14px;padding:12px 14px}#sao-painel .sao-resumo{grid-template-columns:1fr;padding:20px 18px}#sao-painel .sao-grande{font-size:50px}#sao-painel ul.sao-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}}'
 ].join('');
-var VERSAO = '5.32';
+var VERSAO = '5.33';
 var TIT_COEF = { c0: -4.92, k: -0.37, kc: 3.21, c: 0.19, k3: 1.04, c3: 0.72, l1: 2.10 };
 function titHist(h) {
 var n = h.length, k = 0, c = 0, kc = 0, k3 = 0, c3 = 0;
@@ -143,6 +143,7 @@ return 1 / (1 + Math.exp(-z));
 }
 var PESO_SORARE = 0.75;
 var PAR_OBRIGATORIO = false;
+var SEM_ADVERSARIOS = true;
 var LIMIARES_BASE = { 360: 0.30, 400: 0.15, 440: 0.06, 480: 0.02 };
 var MULT_VIDAS = { 4: 0.6, 3: 0.85, 2: 1.15, 1: 1.5 };
 var NIVEIS = { 360: 3, 400: 4, 440: 5, 480: 6 };
@@ -798,6 +799,7 @@ linha('Titular', pct(c.m.pTit));
 linha('Se titular', String(Math.round(c.m.mu)));
 if (c.pos === 'Goalkeeper') { if (c.m.temOdds) linha('Baliza a zeros', pct(c.m.pCs)); }
 else linha('Golo ou assist.', pct(c.m.pDec));
+linha('70+ se titular', pct(c.m.p70));
 if (c.m.pSorare !== null && c.m.pHist !== null && c.m.pSorare - c.m.pHist >= 0.3)
 li.appendChild(no('p', 'sao-aviso', 'Titularidade incerta: Sorare ' + pct(c.m.pSorare) + ', histórico ' + pct(c.m.pHist) + '. Usei ' + pct(c.m.pTit) + '.'));
 li.appendChild(dl);
@@ -1581,8 +1583,9 @@ else x = 0;
 arr[k] = x; s += x; s2 += x * x;
 }
 c.base = arr; c.mb = s / SIMS; c.vb = s2 / SIMS - c.mb * c.mb;
+var n70 = 0; for (var k7 = 0; k7 < SIMS; k7++) if (ehTit[k7] && arr[k7] >= 70) n70++;
 c.m = { pTit: pTit, pSorare: pSorare, pHist: pHist, nTitH: nTitH, nJogH: nJogH, nConvH: nConvH, nH: detalhe ? h.length : 0, pEntra: pEntra, mu: alvoMedia, lFor: lFor, lAg: lAg, pCs: pCs, temOdds: J.temOdds,
-pDec: nTit ? conta.n / nTit : 0, detalhe: detalhe };
+pDec: nTit ? conta.n / nTit : 0, p70: nTit ? n70 / nTit : 0, detalhe: detalhe };
 c.sp = previsaoSoprob(idxSoprob, c.slug, c.g.data.getTime());
 if (c.sp) {
 var bsp = cenariosSoprob(arr, ehTit, c.sp), t1 = 0, t2 = 0;
@@ -1632,11 +1635,17 @@ pares('Midfielder', 'Forward').forEach(function (pr) { tentativas.push([G, D, [p
 pares('Forward', 'Forward', true).forEach(function (pr) { tentativas.push([G, D, M, [pr[0]], [pr[1]]]); });
 if (!tentativas.length) { otimizar.semPar = true; return null; }
 } else tentativas.push([G, D, M, F, X]);
+var advDe = function (eq) {
+for (var a = 0; a < 5; a++) for (var b = a + 1; b < 5; b++) if (eq[a].g.id === eq[b].g.id && eq[a].g.eq !== eq[b].g.eq) return true;
+return false;
+};
+var enumerar = function (permitirAdv) {
 tentativas.forEach(function (lst) {
 lst[0].forEach(function (g) { lst[1].forEach(function (d) { lst[2].forEach(function (m) { lst[3].forEach(function (f) { lst[4].forEach(function (x) {
 var eq = [g, d, m, f, x];
 var sl = {};
 for (var t = 0; t < 5; t++) { if (sl[eq[t].slug]) return; sl[eq[t].slug] = 1; }
+if (!permitirAdv && advDe(eq)) return;
 var chave = eq.map(function (c) { return c.carta; }).sort().join(',');
 if (vistos[chave]) return; vistos[chave] = 1;
 var mu = 0, va = 0;
@@ -1656,6 +1665,10 @@ limiar = cand[399].pAprox;
 }
 }); }); }); }); });
 });
+};
+otimizar.comAdv = false;
+enumerar(!SEM_ADVERSARIOS);
+if (!cand.length && SEM_ADVERSARIOS) { vistos = {}; limiar = 0; otimizar.comAdv = true; enumerar(true); }
 cand.sort(function (a, b) { return b.pAprox - a.pAprox; });
 cand = cand.slice(0, 400);
 var melhor = null, semAdv = null;
@@ -1824,7 +1837,8 @@ if (!mostrarPlantel(alvo, rr.p)) { blocos.push(['p', 'Abaixo do limiar — plant
 jaMostradas[ch] = hh + 1;
 blocos.push(['equipa', rr, { tipo: 'horizonte' + (hh + 1), horizonteIdx: hh, nomeOpcao: HORIZONTES[hh].nome.toLowerCase() }]);
 if (rr.adv) {
-blocos.push(['p', 'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
+blocos.push(['p', SEM_ADVERSARIOS ? 'Aviso: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo. Não havia nenhuma equipa possível sem adversários neste período.' :
+'Nota: ' + rr.adv.a + ' e ' + rr.adv.b + ' são adversários no mesmo jogo; a simulação já conta com isso.' +
 (rr.adv.alt ? ' Sem adversários: ' + pct(rr.adv.alt.p) + '.' : '')]);
 }
 }
